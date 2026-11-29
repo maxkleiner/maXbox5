@@ -1,0 +1,2604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="dashboard">
+  <meta name="design-style" content="nocturne">
+  <title>The Riemann Hypothesis &amp; Prime Distribution maXboxJS— Observatory Dashboard</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400..700;1,400..600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.18.2/dist/katex.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.18.2/dist/katex.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.18.2/dist/contrib/auto-render.min.js"></script>
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+
+  <style>
+    :root {
+      color-scheme: dark;
+
+      /* Page and surfaces: Prussian midnight steps */
+      --background: #0a101d;
+      --surface-container-low: #0e1626;
+      --surface-container: #111b2e;
+      --surface-container-high: #17243c;
+
+      /* Text */
+      --on-surface: #f2ece1;
+      --on-surface-variant: #9ba8bf;
+
+      /* Borders */
+      --outline: #384d73;
+      --outline-variant: #21304d;
+
+      /* Accents */
+      --primary: #dfaa5b;
+      --on-primary: #0a101d;
+      --primary-container: #2b261c;
+      --on-primary-container: #f5dcb0;
+      --secondary: #687a99;
+      --tertiary: #7cc4e8;
+      --error: #f27474;
+      --on-error: #1a0606;
+
+      /* Data series, in order of use */
+      --data-1: #dfaa5b;
+      --data-2: #7cc4e8;
+      --data-3: #52d19c;
+      --data-4: #e07a5f;
+      --data-context: #4a5d80;
+
+      /* Fonts */
+      --font-headline: 'EB Garamond', serif;
+      --font-body: 'Plus Jakarta Sans', sans-serif;
+      --font-label: 'JetBrains Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.25rem;
+      --rounded-lg: 0.375rem;
+      --rounded-full: 9999px;
+
+      /* Style effects */
+      --hairline: 1px solid var(--outline-variant);
+      --hairline-strong: 1px solid var(--outline);
+      --panel-highlight: inset 0 1px 0 rgba(242, 236, 225, 0.05);
+      --brass-glow: radial-gradient(circle at 88% 12%, rgba(223, 170, 91, 0.08), transparent 45%);
+      --heading-tracking: -0.015em;
+      --label-tracking: 0.06em;
+      --sky-tint: color-mix(in srgb, var(--tertiary) 12%, transparent);
+      --brass-tint: color-mix(in srgb, var(--primary) 14%, transparent);
+      --mint-tint: color-mix(in srgb, var(--data-3) 12%, transparent);
+      --coral-tint: color-mix(in srgb, var(--data-4) 14%, transparent);
+      --sky-border: 1px solid color-mix(in srgb, var(--tertiary) 35%, transparent);
+      --brass-border: 1px solid color-mix(in srgb, var(--primary) 35%, transparent);
+      --mint-border: 1px solid color-mix(in srgb, var(--data-3) 35%, transparent);
+
+      /* Shared tokens */
+      --positive: #52d19c;
+      --warning: #e07a5f;
+      --focus: var(--primary);
+
+      /* Type scale: Dashboard / Data Explorer */
+      --display-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.35rem);
+      --headline-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-medium: 300ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-lg);
+      padding: var(--space-lg);
+      max-width: 1360px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Hero Header */
+    .hero-header {
+      background-color: var(--background);
+      background-image: var(--brass-glow);
+      border-bottom: var(--hairline);
+      padding: var(--space-lg) 0 var(--space-lg);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-md);
+    }
+
+    .hero-title-group {
+      max-width: 68ch;
+    }
+
+    .coord-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      color: var(--tertiary);
+    }
+
+    .title {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 500;
+      letter-spacing: var(--heading-tracking);
+      line-height: 1.08;
+      color: var(--on-surface);
+      margin: 0;
+    }
+
+    .title em {
+      font-style: italic;
+      font-weight: 400;
+      color: var(--primary);
+    }
+
+    .deck-brass {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      color: var(--primary);
+      margin-top: var(--space-xs);
+    }
+
+    .hero-lede {
+      color: var(--on-surface-variant);
+      margin: var(--space-sm) 0 0;
+      max-width: 65ch;
+      font-size: var(--body-size);
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-xs);
+      min-height: 44px;
+      padding: 0 var(--space-md);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out),
+                  box-shadow var(--dur-micro) var(--ease-out),
+                  transform var(--dur-micro) var(--ease-out);
+      white-space: nowrap;
+    }
+
+    .btn svg {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+    }
+
+    .btn-primary {
+      background-color: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-primary:hover {
+      background-color: var(--on-primary-container);
+    }
+    .btn-primary:active {
+      transform: translateY(1px);
+    }
+
+    .btn-secondary {
+      background-color: transparent;
+      color: var(--on-surface);
+      border: var(--hairline-strong);
+    }
+    .btn-secondary:hover {
+      background-color: var(--surface-container-high);
+    }
+    .btn-secondary[aria-pressed="true"] {
+      background-color: var(--brass-tint);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Midnight Panels */
+    .panel {
+      background: var(--surface-container);
+      border: var(--hairline);
+      box-shadow: var(--panel-highlight);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+    }
+
+    .panel-compact {
+      background: var(--surface-container);
+      border: var(--hairline);
+      box-shadow: var(--panel-highlight);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+    }
+
+    .panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-md);
+    }
+
+    .section-title {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 500;
+      letter-spacing: var(--heading-tracking);
+      line-height: 1.15;
+      color: var(--on-surface);
+      margin: 0;
+    }
+
+    .section-subtitle {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      margin: var(--space-xs) 0 0;
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      background: var(--sky-tint);
+      color: var(--tertiary);
+      border: var(--sky-border);
+      border-radius: var(--rounded);
+      padding: var(--space-xs) var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      letter-spacing: 0.03em;
+    }
+    .badge-brass {
+      background: var(--brass-tint);
+      color: var(--primary);
+      border: var(--brass-border);
+    }
+    .badge-mint {
+      background: var(--mint-tint);
+      color: var(--data-3);
+      border: var(--mint-border);
+    }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+
+    .kpi-card {
+      background: var(--surface-container);
+      border: var(--hairline);
+      box-shadow: var(--panel-highlight);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md) var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--space-xs);
+    }
+
+    .kpi-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+    }
+
+    .kpi-value {
+      font-family: var(--font-headline);
+      font-size: clamp(1.65rem, 1.3rem + 1vw, 2.25rem);
+      font-weight: 500;
+      line-height: 1.1;
+      font-variant-numeric: tabular-nums;
+      color: var(--on-surface);
+    }
+
+    .kpi-value-mono {
+      font-family: var(--font-label);
+      font-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.65rem);
+      font-weight: 500;
+      line-height: 1.2;
+      font-variant-numeric: tabular-nums;
+      color: var(--on-surface);
+    }
+
+    .kpi-meta {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--tertiary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kpi-meta.positive { color: var(--positive); }
+    .kpi-meta.brass { color: var(--primary); }
+    .kpi-meta.warning { color: var(--warning); }
+
+    /* Control Console */
+    .controls-panel {
+      background: var(--surface-container-low);
+      border: var(--hairline);
+      box-shadow: var(--panel-highlight);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md) var(--space-lg);
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 1.25fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: end;
+    }
+
+    .control-block {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .control-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .control-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+    }
+
+    .slider-input-row {
+      display: flex;
+      align-items: end;
+      gap: var(--space-sm);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      background: var(--surface-container-high);
+      border-radius: var(--rounded-full);
+      border: var(--hairline);
+      cursor: pointer;
+      margin: 19px 0;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--primary);
+      border: 2px solid var(--on-primary);
+      cursor: pointer;
+      transition: transform var(--dur-micro) var(--ease-out);
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--primary);
+      border: 2px solid var(--on-primary);
+      cursor: pointer;
+    }
+
+    .num-input {
+      width: 82px;
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-sm);
+      background: var(--background);
+      color: var(--on-surface);
+      border: var(--hairline-strong);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: var(--body-size);
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+    }
+
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+    }
+
+    .chip-btn {
+      min-height: 32px;
+      padding: 0 var(--space-sm);
+      border-radius: var(--rounded);
+      background: var(--surface-container);
+      color: var(--on-surface-variant);
+      border: var(--hairline);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out);
+    }
+    .chip-btn:hover {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+    .chip-btn.active {
+      background: var(--brass-tint);
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+
+    .toggle-grid {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .toggle-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+    }
+
+    .toggle-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      min-height: 44px;
+      padding: 0 var(--space-sm);
+      border-radius: var(--rounded);
+      background: var(--background);
+      color: var(--on-surface-variant);
+      border: var(--hairline-strong);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out);
+    }
+    .toggle-pill:hover {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+    .toggle-pill[aria-pressed="true"] {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+      border-color: var(--tertiary);
+    }
+    .swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .swatch-brass { background-color: var(--data-1); }
+    .swatch-sky { background-color: var(--data-2); }
+    .swatch-mint { background-color: var(--data-3); }
+    .swatch-coral { background-color: var(--data-4); }
+    .swatch-ctx { background-color: var(--data-context); }
+
+    /* Main Asymmetric Workspace */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 2.15fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .charts-column {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-lg);
+    }
+
+    .telemetry-column {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-lg);
+    }
+
+    /* Recessed Observation Wells for Canvas Plots */
+    .observation-well {
+      position: relative;
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-sm);
+      width: 100%;
+    }
+
+    .chart-wrap-main {
+      min-height: 390px;
+      height: 390px;
+    }
+    .chart-wrap-residual {
+      min-height: 250px;
+      height: 250px;
+    }
+    .chart-wrap-critical {
+      min-height: 340px;
+      height: 340px;
+    }
+    .chart-wrap-harmonic {
+      min-height: 195px;
+      height: 195px;
+    }
+    .chart-wrap-rmse {
+      min-height: 240px;
+      height: 240px;
+    }
+
+    canvas.viz-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+
+    /* Legend strip */
+    .legend-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-md);
+      margin-bottom: var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+    .legend-line {
+      width: 18px;
+      height: 2px;
+      display: inline-block;
+    }
+    .legend-line.brass { background-color: var(--data-1); height: 3px; }
+    .legend-line.mint { background-color: var(--data-3); }
+    .legend-line.sky {
+      border-top: 2px dashed var(--data-2);
+      height: 0;
+    }
+    .legend-line.ctx {
+      border-top: 2px dotted var(--data-context);
+      height: 0;
+    }
+
+    /* Crosshair Inspector Readout Strip */
+    .inspector-strip {
+      margin-top: var(--space-sm);
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container-low);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-variant-numeric: tabular-nums;
+    }
+    .inspector-item {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+    .inspector-key { color: var(--on-surface-variant); }
+    .inspector-val { color: var(--on-surface); font-weight: 500; }
+    .inspector-val.brass { color: var(--primary); }
+    .inspector-val.mint { color: var(--data-3); }
+    .inspector-val.sky { color: var(--tertiary); }
+    .inspector-val.coral { color: var(--warning); }
+
+    /* Residual Panel Toggle State */
+    .is-hidden {
+      display: none !important;
+    }
+
+    /* Bottom Analytical Grid */
+    .bottom-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    /* Formula Reference Box */
+    .formula-well {
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      overflow-x: auto;
+      margin-top: var(--space-md);
+    }
+    .formula-caption {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      margin-top: var(--space-sm);
+    }
+
+    /* Table */
+    .table-controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-sm);
+    }
+
+    .search-input {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-sm);
+      background: var(--background);
+      color: var(--on-surface);
+      border: var(--hairline-strong);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      width: 220px;
+    }
+
+    .table-scroll {
+      max-height: 310px;
+      overflow-y: auto;
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      background: var(--background);
+    }
+
+    table.zeros-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-variant-numeric: tabular-nums;
+    }
+
+    table.zeros-table thead th {
+      position: sticky;
+      top: 0;
+      background: var(--surface-container-low);
+      color: var(--on-surface-variant);
+      text-transform: uppercase;
+      letter-spacing: var(--label-tracking);
+      font-weight: 500;
+      text-align: right;
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--hairline-strong);
+      z-index: 1;
+    }
+    table.zeros-table thead th:first-child {
+      text-align: left;
+    }
+
+    table.zeros-table tbody tr {
+      border-bottom: var(--hairline);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    table.zeros-table tbody tr:hover {
+      background: var(--surface-container-high);
+    }
+    table.zeros-table tbody tr.selected-zero {
+      background: var(--brass-tint);
+    }
+    table.zeros-table tbody tr.inactive-zero {
+      opacity: 0.45;
+    }
+
+    table.zeros-table td {
+      padding: var(--space-xs) var(--space-md);
+      text-align: right;
+      color: var(--on-surface);
+    }
+    table.zeros-table td:first-child {
+      text-align: left;
+    }
+
+    .status-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-right: var(--space-xs);
+    }
+    .status-dot.active { background-color: var(--primary); }
+    .status-dot.inactive { background-color: var(--secondary); }
+
+    /* Inline status message */
+    .status-banner {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--tertiary);
+      min-height: 1.25em;
+    }
+
+    /* Footer */
+    .observatory-footer {
+      border-top: var(--hairline);
+      padding: var(--space-md) 0 var(--space-lg);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+
+    /* Responsive adjustments */
+    .card-wrapper { container-type: inline-size; }
+
+    @media (max-width: 1080px) {
+      .controls-panel {
+        grid-template-columns: 1fr 1fr;
+      }
+      .workspace-grid {
+        grid-template-columns: 1fr;
+      }
+      .bottom-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 780px) {
+      .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .controls-panel {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        grid-template-columns: 1fr;
+        padding: var(--space-md);
+        gap: var(--space-md);
+      }
+      .kpi-grid {
+        grid-template-columns: 1fr;
+      }
+      .chart-wrap-main { min-height: 300px; height: 300px; }
+      .chart-wrap-residual { min-height: 220px; height: 220px; }
+      .chart-wrap-critical { min-height: 280px; height: 280px; }
+      .search-input { width: 100%; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+    <!-- Hero Header -->
+    <header class="hero-header">
+      <div class="hero-title-group">
+        <div class="coord-label">Analytic Number Theory · Explicit Formula Observatory</div>
+        <h1 class="title">The <em>Riemann</em> Hypothesis &amp; Prime Distribution maXboxJS</h1>
+        <div class="deck-brass">Critical Line Re(s) = 1/2 · 50 Non-Trivial Zeta Zeros · x up to 1,000</div>
+        <p class="hero-lede">
+          Explore how the oscillatory harmonics of the Riemann zeta zeros $\rho_k = \tfrac{1}{2} + i\gamma_k$ reconstruct the exact discrete prime-counting staircase $\pi(x)$ from the smooth logarithmic integral $\operatorname{Li}(x)$.
+        </p>
+      </div>
+      <div class="hero-actions">
+        <button type="button" class="btn btn-primary" id="btn-play-sweep" onclick="toggleSweep()">
+          <i data-lucide="play" aria-hidden="true"></i>
+          <span id="play-sweep-label">Sweep Zeros (1→50)</span>
+        </button>
+        <button type="button" class="btn btn-secondary" id="btn-export-csv" onclick="exportDashboardCSV()">
+          <i data-lucide="download" aria-hidden="true"></i>
+          <span>Export CSV</span>
+        </button>
+        <button type="button" class="btn btn-secondary" id="btn-reset" onclick="resetDashboard(this)">
+          <i data-lucide="rotate-ccw" aria-hidden="true"></i>
+          <span>Reset</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Live Status Line -->
+    <div id="status-banner" class="status-banner" aria-live="polite"></div>
+
+    <!-- Top-Line Real-Time Convergence Metrics -->
+    <section class="kpi-grid" aria-label="Real-time convergence metrics">
+      <div class="kpi-card">
+        <div class="kpi-label">Active Zeta Zeros (N)</div>
+        <div class="kpi-value" id="kpi-n">15 <span style="font-size: 0.6em; color: var(--on-surface-variant);">/ 50</span></div>
+        <div class="kpi-meta brass" id="kpi-gamma">Highest γ₁₅ = 65.112544</div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-label">Endpoint Estimate πₙ(xₘₐₓ)</div>
+        <div class="kpi-value-mono" id="kpi-pi-n">45.82 vs 46</div>
+        <div class="kpi-meta positive" id="kpi-endpoint-err">Δ = −0.18 · Li(200) = 49.31</div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-label">Wave Sum RMSE on [2, xₘₐₓ]</div>
+        <div class="kpi-value-mono" id="kpi-rmse">0.482</div>
+        <div class="kpi-meta positive" id="kpi-rmse-gain">86.4% lower error than Li(x)</div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-label">Peak Residual ‖πₙ − π‖∞</div>
+        <div class="kpi-value-mono" id="kpi-max-err">1.42 at x = 193.0</div>
+        <div class="kpi-meta" id="kpi-rh-bound">RH Bound √x·ln(x)/2π ≈ 11.91</div>
+      </div>
+    </section>
+
+    <!-- Interactive Control Console -->
+    <section class="controls-panel" aria-label="Observatory parameters">
+      <!-- Zeta Zeros Control -->
+      <div class="control-block">
+        <div class="control-label-row">
+          <label class="control-label" for="slider-zeros">Non-Trivial Zeta Zeros (N: 1–50)</label>
+          <span class="badge badge-brass" id="badge-gamma">γ_N = 65.1125</span>
+        </div>
+        <div class="slider-input-row">
+          <input type="range" id="slider-zeros" min="1" max="50" step="1" value="15" oninput="syncZerosFromSlider(this.value)">
+          <input type="number" id="input-zeros" class="num-input" min="1" max="50" step="1" value="15" aria-label="Number of zeta zeros" oninput="syncZerosFromNumber(this.value)">
+        </div>
+        <div class="preset-row" aria-label="Zero count presets">
+          <button type="button" class="chip-btn" data-zeros="1" onclick="setZerosPreset(1)">N = 1</button>
+          <button type="button" class="chip-btn" data-zeros="5" onclick="setZerosPreset(5)">N = 5</button>
+          <button type="button" class="chip-btn" data-zeros="15" onclick="setZerosPreset(15)">N = 15</button>
+          <button type="button" class="chip-btn" data-zeros="30" onclick="setZerosPreset(30)">N = 30</button>
+          <button type="button" class="chip-btn" data-zeros="50" onclick="setZerosPreset(50)">N = 50</button>
+        </div>
+      </div>
+
+      <!-- Number Line Range Control -->
+      <div class="control-block">
+        <div class="control-label-row">
+          <label class="control-label" for="slider-xmax">Number Line Range (xₘₐₓ: 20–1,000)</label>
+          <span class="badge" id="badge-primes">46 primes ≤ 200</span>
+        </div>
+        <div class="slider-input-row">
+          <input type="range" id="slider-xmax" min="20" max="1000" step="5" value="200" oninput="syncXmaxFromSlider(this.value)">
+          <input type="number" id="input-xmax" class="num-input" min="20" max="1000" step="1" value="200" aria-label="Maximum x value" oninput="syncXmaxFromNumber(this.value)">
+        </div>
+        <div class="preset-row" aria-label="Range presets">
+          <button type="button" class="chip-btn" data-xmax="50" onclick="setXmaxPreset(50)">x ≤ 50</button>
+          <button type="button" class="chip-btn" data-xmax="100" onclick="setXmaxPreset(100)">x ≤ 100</button>
+          <button type="button" class="chip-btn" data-xmax="200" onclick="setXmaxPreset(200)">x ≤ 200</button>
+          <button type="button" class="chip-btn" data-xmax="500" onclick="setXmaxPreset(500)">x ≤ 500</button>
+          <button type="button" class="chip-btn" data-xmax="1000" onclick="setXmaxPreset(1000)">x ≤ 1000</button>
+        </div>
+      </div>
+
+      <!-- Plot Layers & Error Residual Toggle -->
+      <div class="control-block toggle-grid">
+        <span class="control-label">Plot Layers &amp; Residual Analysis</span>
+        <div class="toggle-pills">
+          <button type="button" class="toggle-pill" id="toggle-residuals" aria-pressed="true" onclick="toggleLayer('showResiduals')">
+            <span class="swatch swatch-coral"></span>
+            <span>Error Residuals</span>
+          </button>
+          <button type="button" class="toggle-pill" id="toggle-li" aria-pressed="true" onclick="toggleLayer('showLi')">
+            <span class="swatch swatch-sky"></span>
+            <span>Li(x)</span>
+          </button>
+          <button type="button" class="toggle-pill" id="toggle-r" aria-pressed="true" onclick="toggleLayer('showR')">
+            <span class="swatch swatch-ctx"></span>
+            <span>Riemann R(x)</span>
+          </button>
+        </div>
+        <div class="section-subtitle" id="toggle-summary">Residual panel active · comparing πₙ(x) − π(x) &amp; Li(x) − π(x)</div>
+      </div>
+    </section>
+
+    <!-- Primary Asymmetric Workspace -->
+    <section class="workspace-grid" aria-label="Prime distribution and critical line visualizations">
+      <!-- Left Column: Explicit Formula Convergence + Error Residual Plot -->
+      <div class="charts-column">
+        <!-- Main Explicit Formula Convergence Chart -->
+        <article class="panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="section-title">Explicit Formula Wave Convergence vs. π(x) and Li(x)</h2>
+              <p class="section-subtitle">Hover or click along the number line to inspect exact prime jumps and wave reconstruction at any x</p>
+            </div>
+            <span class="badge badge-mint" id="main-chart-badge">x ∈ [2, 200]</span>
+          </div>
+
+          <div class="legend-bar">
+            <span class="legend-item"><span class="legend-line mint"></span>Exact π(x)</span>
+            <span class="legend-item"><span class="legend-line brass"></span>Explicit Wave Sum πₙ(x)</span>
+            <span class="legend-item"><span class="legend-line sky"></span>Logarithmic Integral Li(x)</span>
+            <span class="legend-item"><span class="legend-line ctx"></span>Riemann R(x) (N = 0)</span>
+          </div>
+
+          <div class="observation-well chart-wrap-main">
+            <canvas id="canvas-main" class="viz-canvas" aria-label="Chart comparing exact prime count pi(x), logarithmic integral Li(x), and explicit formula wave sum"></canvas>
+          </div>
+
+          <div class="inspector-strip" id="main-inspector">
+            <span class="inspector-item"><span class="inspector-key">x =</span> <span class="inspector-val" id="insp-x">200.0</span></span>
+            <span class="inspector-item"><span class="inspector-key">π(x) =</span> <span class="inspector-val mint" id="insp-pi">46</span></span>
+            <span class="inspector-item"><span class="inspector-key">πₙ(x) =</span> <span class="inspector-val brass" id="insp-pin">45.82</span></span>
+            <span class="inspector-item"><span class="inspector-key">Li(x) =</span> <span class="inspector-val sky" id="insp-li">49.31</span></span>
+            <span class="inspector-item"><span class="inspector-key">πₙ − π =</span> <span class="inspector-val coral" id="insp-err">−0.18</span></span>
+          </div>
+        </article>
+
+        <!-- Error Residual Plot (Toggleable) -->
+        <article class="panel" id="panel-residuals">
+          <div class="panel-header">
+            <div>
+              <h2 class="section-title">Error Residual Plot: Approximation Deviation from π(x)</h2>
+              <p class="section-subtitle">Signed residuals εₙ(x) = πₙ(x) − π(x) and Li(x) − π(x) against the Riemann Hypothesis √x·ln(x)/(2π) envelope</p>
+            </div>
+            <button type="button" class="chip-btn" id="btn-toggle-rh-bound" onclick="toggleLayer('showRhBound')">RH Envelope: On</button>
+          </div>
+
+          <div class="observation-well chart-wrap-residual">
+            <canvas id="canvas-residual" class="viz-canvas" aria-label="Error residual chart showing deviation of explicit formula and Li(x) from exact prime counts"></canvas>
+          </div>
+        </article>
+      </div>
+
+      <!-- Right Column: Critical Strip & Single Harmonic Wave Inspector -->
+      <div class="telemetry-column">
+        <!-- Critical Line Plot -->
+        <article class="panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="section-title">The Critical Strip</h2>
+              <p class="section-subtitle">Zeros ρₖ = ½ + iγₖ (click any dot to set N or inspect harmonic)</p>
+            </div>
+            <span class="badge">0 ≤ Re(s) ≤ 1</span>
+          </div>
+
+          <div class="observation-well chart-wrap-critical">
+            <canvas id="canvas-critical" class="viz-canvas" aria-label="Critical strip complex plane showing first 50 non-trivial zeta zeros on Re(s) = 1/2"></canvas>
+          </div>
+
+          <div class="inspector-strip">
+            <span class="inspector-item"><span class="inspector-key">Inspected Zero:</span> <span class="inspector-val brass" id="insp-zero-label">ρ₁₅ = 0.5 + 65.1125i</span></span>
+            <span class="inspector-item"><span class="inspector-key">Status:</span> <span class="inspector-val mint" id="insp-zero-status">Active</span></span>
+          </div>
+        </article>
+
+        <!-- Single Zero Harmonic Decomposition -->
+        <article class="panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="section-title">Single Harmonic Wave δₖ(x)</h2>
+              <p class="section-subtitle" id="harmonic-sub">Contribution of zero k = 15 (γ₁₅ = 65.1125) over [2, xₘₐₓ]</p>
+            </div>
+          </div>
+
+          <div class="observation-well chart-wrap-harmonic">
+            <canvas id="canvas-harmonic" class="viz-canvas" aria-label="Oscillatory wave contribution of the selected zeta zero"></canvas>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Bottom Detail Section: RMSE Convergence Curve & Zeta Zero Catalog -->
+    <section class="bottom-grid" aria-label="Convergence profile and mathematical catalog">
+      <!-- RMSE Convergence vs N + Formula Reference -->
+      <article class="panel">
+        <div class="panel-header">
+          <div>
+            <h2 class="section-title">Convergence Profile Across N = 1…50 Zeros</h2>
+            <p class="section-subtitle">Root-Mean-Square Error (RMSE) of πₙ(x) on [2, xₘₐₓ] vs. logarithmic integral baseline</p>
+          </div>
+        </div>
+
+        <div class="observation-well chart-wrap-rmse">
+          <canvas id="canvas-rmse" class="viz-canvas" aria-label="RMSE convergence curve as number of zeta zeros increases from 1 to 50"></canvas>
+        </div>
+
+        <div class="formula-well" id="formula-container">
+          <div id="math-formula">
+            $$J_N(x) = \operatorname{li}(x) - \sum_{k=1}^{N} \left(\operatorname{li}(x^{\rho_k}) + \operatorname{li}(x^{\bar{\rho}_k})\right) - \ln 2 + \int_x^{\infty} \frac{dt}{t(t^2-1)\ln t}, \qquad \pi_N(x) = \sum_{m=1}^{\lfloor \log_2 x \rfloor} \frac{\mu(m)}{m}\, J_N(x^{1/m})$$
+          </div>
+          <div class="formula-caption">
+            Riemann's Explicit Formula (1859) recovers $\pi(x)$ via Möbius inversion of $J(x)$. Under the Riemann Hypothesis, every non-trivial zero satisfies $\rho_k = \tfrac{1}{2} + i\gamma_k$, bounding the asymptotic error to $O(\sqrt{x}\ln x)$.
+          </div>
+        </div>
+      </article>
+
+      <!-- Zeta Zeros Table -->
+      <article class="panel">
+        <div class="panel-header">
+          <div>
+            <h2 class="section-title">First 50 Non-Trivial Zeta Zeros (Im(ρₖ) = γₖ)</h2>
+            <p class="section-subtitle">Select any row to inspect its harmonic δₖ(x); click "Set N" to truncate the sum there</p>
+          </div>
+        </div>
+
+        <div class="table-controls">
+          <input type="text" id="zero-search" class="search-input" placeholder="Filter by index or γ…" aria-label="Filter zeta zeros table" oninput="renderZerosTable()">
+          <div class="preset-row">
+            <button type="button" class="chip-btn active" id="filter-all" onclick="setTableFilter('all')">All 50</button>
+            <button type="button" class="chip-btn" id="filter-active" onclick="setTableFilter('active')">Active (1–N)</button>
+          </div>
+        </div>
+
+        <div class="table-scroll">
+          <table class="zeros-table">
+            <thead>
+              <tr>
+                <th>Zero ρₖ</th>
+                <th>Ordinate γₖ</th>
+                <th>Period in ln x</th>
+                <th>Amp at xₘₐₓ</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="zeros-tbody"></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+
+    <footer class="observatory-footer">
+      <span>Mathematical Basis: Bernhard Riemann (1859), "Über die Anzahl der Primzahlen unter einer gegebenen Grösse"; Zeta ordinates γ₁…γ₅₀ from Odlyzko's high-precision tables.</span>
+      <span>Observatory Computation: Exact Sieve + Complex Ei(z) + Möbius Inversion</span>
+    </footer>
+  </main>
+
+  <api-shim></api-shim>
+  <script>
+    // First 50 non-trivial zeros of Riemann Zeta function (imaginary parts gamma_k)
+    const ZETA_ZEROS = [
+      14.134725, 21.022040, 25.010858, 30.424876, 32.935062,
+      37.586178, 40.918719, 43.327073, 48.005151, 49.773832,
+      52.970321, 56.446248, 59.347044, 60.831779, 65.112544,
+      67.079811, 69.546402, 72.067158, 75.704691, 77.144840,
+      79.337375, 82.910381, 84.735493, 87.425275, 88.809111,
+      92.491899, 94.651344, 95.870634, 98.831194, 101.317851,
+      103.725538, 105.446623, 107.168611, 111.029536, 111.874659,
+      114.320220, 116.226680, 118.790783, 121.370125, 122.946829,
+      124.256819, 127.516684, 129.578704, 131.087688, 133.497737,
+      134.756510, 138.116042, 139.736209, 141.123707, 143.111846
+    ];
+
+    const EULER_GAMMA = 0.5772156649015329;
+    const LN2 = 0.6931471805599453;
+    const LI2 = 1.0451637801174928;
+    const MOBIUS = [0, 1, -1, -1, 0, -1, 1, -1, 0, 0, 1];
+    const SAMPLE_POINTS = 440;
+
+    // Sieve up to 1000
+    const MAX_PRIME_LIMIT = 1000;
+    const isPrimeArr = new Uint8Array(MAX_PRIME_LIMIT + 1);
+    const piExactArr = new Int32Array(MAX_PRIME_LIMIT + 1);
+    const primesList = [];
+
+    (function buildSieve() {
+      isPrimeArr.fill(1);
+      isPrimeArr[0] = 0;
+      isPrimeArr[1] = 0;
+      for (let p = 2; p * p <= MAX_PRIME_LIMIT; p++) {
+        if (isPrimeArr[p]) {
+          for (let m = p * p; m <= MAX_PRIME_LIMIT; m += p) {
+            isPrimeArr[m] = 0;
+          }
+        }
+      }
+      let count = 0;
+      for (let i = 0; i <= MAX_PRIME_LIMIT; i++) {
+        if (isPrimeArr[i]) {
+          count++;
+          primesList.push(i);
+        }
+        piExactArr[i] = count;
+      }
+    })();
+
+    // Dashboard State
+    const appState = {
+      numZeros: 15,
+      xMax: 200,
+      showResiduals: true,
+      showLi: true,
+      showR: true,
+      showRhBound: true,
+      selectedZeroIdx: 14, // 0-based index (15th zero)
+      tableFilter: 'all',
+      hoverX: null,
+      lockedX: null,
+      isSweeping: false
+    };
+
+    let sweepTimerId = null;
+
+    // Precomputed cache for current xMax
+    let cache = {
+      xMax: -1,
+      xs: [],
+      piVals: [],
+      liOffsetVals: [],
+      rBaseVals: [],
+      // prefixWaves[n][i] = sum_{k=0..n-1} delta_k(xs[i])
+      prefixWaves: [],
+      // singleWaves[k][i] = delta_k(xs[i])
+      singleWaves: [],
+      // rmseByN[n] for n=0..50
+      rmseByN: [],
+      rmseLi: 0,
+      maxErrByN: [],
+      maxErrXByN: []
+    };
+
+    // Real logarithmic integral li(x) for x > 1
+    function realLi(x) {
+      if (x <= 1.000001) return -10;
+      const lnx = Math.log(x);
+      let sum = EULER_GAMMA + Math.log(Math.abs(lnx));
+      let term = lnx;
+      for (let k = 1; k <= 65; k++) {
+        sum += term / k;
+        if (Math.abs(term / k) < 1e-15) break;
+        term = (term * lnx) / (k + 1);
+      }
+      return sum;
+    }
+
+    // Tail integral int_x^infty dt / (t * (t^2 - 1) * ln t)
+    function tailIntegral(x) {
+      if (x <= 1.05) return 0.5;
+      const uMax = 1.0 / (x * x);
+      const steps = 16;
+      const h = uMax / steps;
+      let sum = 0;
+      for (let i = 1; i <= steps; i++) {
+        const u = (i - 0.5) * h;
+        const val = 1.0 / ((1.0 - u) * (-Math.log(u)));
+        sum += val;
+      }
+      return sum * h;
+    }
+
+    // Real part of Ei(u + i*v) for u > 0, v > 0
+    function reEi(u, v) {
+      const r2 = u * u + v * v;
+      const r = Math.sqrt(r2);
+      if (r < 17.0) {
+        let sum = EULER_GAMMA + Math.log(r);
+        let pR = u;
+        let pI = v;
+        sum += pR;
+        for (let n = 2; n <= 85; n++) {
+          const nextR = (pR * u - pI * v) / n;
+          const nextI = (pR * v + pI * u) / n;
+          pR = nextR;
+          pI = nextI;
+          const add = pR / n;
+          sum += add;
+          if ((Math.abs(pR) + Math.abs(pI)) / n < 1e-15) break;
+        }
+        return sum;
+      } else {
+        const sqrtX = Math.exp(u);
+        const cosV = Math.cos(v);
+        const sinV = Math.sin(v);
+        const cR = (sqrtX * (u * cosV + v * sinV)) / r2;
+        const cI = (sqrtX * (u * sinV - v * cosV)) / r2;
+
+        let termR = 1.0;
+        let termI = 0.0;
+        let sumR = 1.0;
+        let sumI = 0.0;
+        let prevMag = 1.0;
+        const maxM = Math.min(18, Math.floor(r) - 2);
+        for (let m = 1; m <= maxM; m++) {
+          const nextR = (m * (termR * u + termI * v)) / r2;
+          const nextI = (m * (termI * u - termR * v)) / r2;
+          const mag = Math.hypot(nextR, nextI);
+          if (mag > prevMag) break;
+          prevMag = mag;
+          termR = nextR;
+          termI = nextI;
+          sumR += termR;
+          sumI += termI;
+        }
+        return cR * sumR - cI * sumI;
+      }
+    }
+
+    function computeJ0(t) {
+      return realLi(t) - LN2 + tailIntegral(t);
+    }
+
+    function computePiBase(x) {
+      const maxM = Math.min(10, Math.floor(Math.log2(x)));
+      let sum = 0;
+      for (let m = 1; m <= maxM; m++) {
+        const mu = MOBIUS[m];
+        if (mu === 0) continue;
+        const t = Math.pow(x, 1 / m);
+        if (t >= 2) {
+          sum += (mu / m) * computeJ0(t);
+        }
+      }
+      return sum;
+    }
+
+    function computeZeroDelta(x, gamma) {
+      const maxM = Math.min(10, Math.floor(Math.log2(x)));
+      const lnx = Math.log(x);
+      let sum = 0;
+      for (let m = 1; m <= maxM; m++) {
+        const mu = MOBIUS[m];
+        if (mu === 0) continue;
+        const lnt = lnx / m;
+        if (lnt >= LN2 - 1e-12) { // t >= 2
+          const u = 0.5 * lnt;
+          const v = gamma * lnt;
+          sum -= (mu / m) * 2.0 * reEi(u, v);
+        }
+      }
+      return sum;
+    }
+
+    function exactPiAt(x) {
+      const fl = Math.floor(x);
+      if (fl < 2) return 0;
+      if (fl >= MAX_PRIME_LIMIT) return piExactArr[MAX_PRIME_LIMIT];
+      return piExactArr[fl];
+    }
+
+    function rebuildCache(xMax) {
+      if (cache.xMax === xMax && cache.xs.length > 0) return;
+      const N_POINTS = SAMPLE_POINTS;
+      const xs = new Float64Array(N_POINTS);
+      const piVals = new Float64Array(N_POINTS);
+      const liOffsetVals = new Float64Array(N_POINTS);
+      const rBaseVals = new Float64Array(N_POINTS);
+
+      const step = (xMax - 2.0) / (N_POINTS - 1);
+      for (let i = 0; i < N_POINTS; i++) {
+        const x = i === N_POINTS - 1 ? xMax : 2.0 + i * step;
+        xs[i] = x;
+        piVals[i] = exactPiAt(x);
+        liOffsetVals[i] = Math.max(0, realLi(x) - LI2);
+        rBaseVals[i] = computePiBase(x);
+      }
+
+      const numAllZeros = ZETA_ZEROS.length;
+      const singleWaves = new Array(numAllZeros);
+      const prefixWaves = new Array(numAllZeros + 1);
+      prefixWaves[0] = new Float64Array(N_POINTS);
+
+      for (let k = 0; k < numAllZeros; k++) {
+        const gamma = ZETA_ZEROS[k];
+        const w = new Float64Array(N_POINTS);
+        const prevPrefix = prefixWaves[k];
+        const nextPrefix = new Float64Array(N_POINTS);
+        for (let i = 0; i < N_POINTS; i++) {
+          const d = computeZeroDelta(xs[i], gamma);
+          w[i] = d;
+          nextPrefix[i] = prevPrefix[i] + d;
+        }
+        singleWaves[k] = w;
+        prefixWaves[k + 1] = nextPrefix;
+      }
+
+      // Compute RMSE for Li(x) and for every N = 0..50
+      let sqLi = 0;
+      for (let i = 0; i < N_POINTS; i++) {
+        const diff = liOffsetVals[i] - piVals[i];
+        sqLi += diff * diff;
+      }
+      const rmseLi = Math.sqrt(sqLi / N_POINTS);
+
+      const rmseByN = new Float64Array(numAllZeros + 1);
+      const maxErrByN = new Float64Array(numAllZeros + 1);
+      const maxErrXByN = new Float64Array(numAllZeros + 1);
+
+      for (let n = 0; n <= numAllZeros; n++) {
+        let sq = 0;
+        let maxE = 0;
+        let maxEX = 2;
+        const pref = prefixWaves[n];
+        for (let i = 0; i < N_POINTS; i++) {
+          const est = rBaseVals[i] + pref[i];
+          const absE = Math.abs(est - piVals[i]);
+          sq += absE * absE;
+          if (absE > maxE) {
+            maxE = absE;
+            maxEX = xs[i];
+          }
+        }
+        rmseByN[n] = Math.sqrt(sq / N_POINTS);
+        maxErrByN[n] = maxE;
+        maxErrXByN[n] = maxEX;
+      }
+
+      cache = {
+        xMax,
+        xs,
+        piVals,
+        liOffsetVals,
+        rBaseVals,
+        prefixWaves,
+        singleWaves,
+        rmseByN,
+        rmseLi,
+        maxErrByN,
+        maxErrXByN
+      };
+    }
+
+    // Theme Token Reader for Canvas
+    function getTokens() {
+      const s = getComputedStyle(document.documentElement);
+      return {
+        bg: s.getPropertyValue('--background').trim(),
+        surface: s.getPropertyValue('--surface-container').trim(),
+        surfaceHigh: s.getPropertyValue('--surface-container-high').trim(),
+        onSurface: s.getPropertyValue('--on-surface').trim(),
+        variant: s.getPropertyValue('--on-surface-variant').trim(),
+        outline: s.getPropertyValue('--outline').trim(),
+        outlineVar: s.getPropertyValue('--outline-variant').trim(),
+        brass: s.getPropertyValue('--data-1').trim(),
+        sky: s.getPropertyValue('--data-2').trim(),
+        mint: s.getPropertyValue('--data-3').trim(),
+        coral: s.getPropertyValue('--data-4').trim(),
+        ctxLine: s.getPropertyValue('--data-context').trim(),
+        fontMono: s.getPropertyValue('--font-label').trim()
+      };
+    }
+
+    function prepCanvas(canvasId) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return null;
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width < 10 || rect.height < 10) return null;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const targetW = Math.round(rect.width * dpr);
+      const targetH = Math.round(rect.height * dpr);
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { canvas, ctx, w: rect.width, h: rect.height };
+    }
+
+    // Helper: Nice axis ticks
+    function niceTicks(minVal, maxVal, approxCount) {
+      const span = maxVal - minVal;
+      if (span <= 0) return [minVal];
+      const roughStep = span / Math.max(1, approxCount);
+      const pow10 = Math.pow(10, Math.floor(Math.log10(roughStep)));
+      const err = roughStep / pow10;
+      let step = pow10;
+      if (err >= 5) step = 5 * pow10;
+      else if (err >= 2) step = 2 * pow10;
+      const start = Math.ceil(minVal / step) * step;
+      const ticks = [];
+      for (let v = start; v <= maxVal + step * 1e-6; v += step) {
+        ticks.push(Number(v.toFixed(6)));
+      }
+      return ticks;
+    }
+
+    // Draw Main Convergence Chart
+    function drawMainChart() {
+      const prep = prepCanvas('canvas-main');
+      if (!prep) return;
+      const { ctx, w, h } = prep;
+      const tk = getTokens();
+
+      ctx.clearRect(0, 0, w, h);
+
+      const pad = { top: 20, right: 24, bottom: 38, left: 54 };
+      const plotW = w - pad.left - pad.right;
+      const plotH = h - pad.top - pad.bottom;
+
+      const xs = cache.xs;
+      const nPts = xs.length;
+      const xMin = 2;
+      const xMax = cache.xMax;
+      const N = appState.numZeros;
+      const pref = cache.prefixWaves[N];
+
+      // Determine Y max
+      let yMax = Math.max(
+        cache.piVals[nPts - 1],
+        appState.showLi ? cache.liOffsetVals[nPts - 1] : 0
+      );
+      for (let i = 0; i < nPts; i++) {
+        const y = cache.rBaseVals[i] + pref[i];
+        if (y > yMax) yMax = y;
+      }
+      yMax = Math.max(5, yMax * 1.08);
+      const yMin = 0;
+
+      const xToPx = (x) => pad.left + ((x - xMin) / (xMax - xMin)) * plotW;
+      const yToPx = (y) => pad.top + plotH - ((y - yMin) / (yMax - yMin)) * plotH;
+
+      // Gridlines
+      ctx.font = `11px ${tk.fontMono}`;
+      ctx.textBaseline = 'middle';
+
+      const yTicks = niceTicks(yMin, yMax, 5);
+      for (const yt of yTicks) {
+        const py = yToPx(yt);
+        ctx.strokeStyle = tk.outlineVar;
+        ctx.lineWidth = 1;
+        ctx.setLineDash([3, 4]);
+        ctx.beginPath();
+        ctx.moveTo(pad.left, py);
+        ctx.lineTo(w - pad.right, py);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = tk.variant;
+        ctx.textAlign = 'right';
+        ctx.fillText(Math.round(yt).toString(), pad.left - 8, py);
+      }
+
+      const xTicks = niceTicks(xMin, xMax, 6);
+      ctx.textBaseline = 'top';
+      ctx.textAlign = 'center';
+      for (const xt of xTicks) {
+        if (xt < 2) continue;
+        const px = xToPx(xt);
+        ctx.strokeStyle = tk.outlineVar;
+        ctx.lineWidth = 1;
+        ctx.setLineDash([3, 4]);
+        ctx.beginPath();
+        ctx.moveTo(px, pad.top);
+        ctx.lineTo(px, h - pad.bottom);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = tk.variant;
+        ctx.fillText(Math.round(xt).toString(), px, h - pad.bottom + 8);
+      }
+
+      // Baseline & Y-axis rule
+      ctx.strokeStyle = tk.outline;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(pad.left, pad.top);
+      ctx.lineTo(pad.left, h - pad.bottom);
+      ctx.lineTo(w - pad.right, h - pad.bottom);
+      ctx.stroke();
+
+      // Axis labels
+      ctx.fillStyle = tk.variant;
+      ctx.textAlign = 'right';
+      ctx.fillText('x (number line)', w - pad.right, h - 14);
+
+      // 1. Optional Riemann R(x) (N=0)
+      if (appState.showR) {
+        ctx.strokeStyle = tk.ctxLine;
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([2, 4]);
+        ctx.beginPath();
+        for (let i = 0; i < nPts; i++) {
+          const px = xToPx(xs[i]);
+          const py = yToPx(cache.rBaseVals[i]);
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // 2. Optional Li(x)
+      if (appState.showLi) {
+        ctx.strokeStyle = tk.sky;
+        ctx.lineWidth = 1.8;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        for (let i = 0; i < nPts; i++) {
+          const px = xToPx(xs[i]);
+          const py = yToPx(cache.liOffsetVals[i]);
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // 3. Exact prime counting staircase pi(x)
+      ctx.strokeStyle = tk.mint;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      let curCount = 0;
+      ctx.moveTo(xToPx(2), yToPx(0));
+      for (let i = 0; i < primesList.length; i++) {
+        const p = primesList[i];
+        if (p > xMax) break;
+        const px = xToPx(p);
+        ctx.lineTo(px, yToPx(curCount));
+        curCount++;
+        ctx.lineTo(px, yToPx(curCount));
+      }
+      ctx.lineTo(xToPx(xMax), yToPx(curCount));
+      ctx.stroke();
+
+      // 4. Explicit Formula Wave Sum pi_N(x) with subtle area fill
+      ctx.save();
+      ctx.beginPath();
+      for (let i = 0; i < nPts; i++) {
+        const px = xToPx(xs[i]);
+        const py = yToPx(Math.max(0, cache.rBaseVals[i] + pref[i]));
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.strokeStyle = tk.brass;
+      ctx.lineWidth = 2.4;
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+
+      // Soft 8% fill beneath wave sum
+      ctx.lineTo(xToPx(xMax), yToPx(0));
+      ctx.lineTo(xToPx(xMin), yToPx(0));
+      ctx.closePath();
+      ctx.globalAlpha = 0.07;
+      ctx.fillStyle = tk.brass;
+      ctx.fill();
+      ctx.restore();
+
+      // Endpoint dot for pi_N(x_max)
+      const endY = yToPx(cache.rBaseVals[nPts - 1] + pref[nPts - 1]);
+      ctx.fillStyle = tk.brass;
+      ctx.beginPath();
+      ctx.arc(xToPx(xMax), endY, 4, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Crosshair Inspector
+      const inspectX = appState.hoverX !== null ? appState.hoverX : appState.lockedX;
+      if (inspectX !== null && inspectX >= 2 && inspectX <= xMax) {
+        const cx = xToPx(inspectX);
+        ctx.strokeStyle = tk.sky;
+        ctx.lineWidth = 1;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.moveTo(cx, pad.top);
+        ctx.lineTo(cx, h - pad.bottom);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        const idx = Math.min(nPts - 1, Math.max(0, Math.round(((inspectX - xMin) / (xMax - xMin)) * (nPts - 1))));
+        const waveY = cache.rBaseVals[idx] + pref[idx];
+        ctx.fillStyle = tk.brass;
+        ctx.beginPath();
+        ctx.arc(cx, yToPx(waveY), 4.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = tk.mint;
+        ctx.beginPath();
+        ctx.arc(cx, yToPx(exactPiAt(xs[idx])), 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Draw Error Residual Plot
+    function drawResidualChart() {
+      if (!appState.showResiduals) return;
+      const prep = prepCanvas('canvas-residual');
+      if (!prep) return;
+      const { ctx, w, h } = prep;
+      const tk = getTokens();
+
+      ctx.clearRect(0, 0, w, h);
+
+      const pad = { top: 18, right: 24, bottom: 34, left: 54 };
+      const plotW = w - pad.left - pad.right;
+      const plotH = h - pad.top - pad.bottom;
+
+      const xs = cache.xs;
+      const nPts = xs.length;
+      const xMin = 2;
+      const xMax = cache.xMax;
+      const N = appState.numZeros;
+      const pref = cache.prefixWaves[N];
+
+      // Determine Y symmetric range
+      let maxAbs = 1.5;
+      for (let i = 0; i < nPts; i++) {
+        const eWave = Math.abs(cache.rBaseVals[i] + pref[i] - cache.piVals[i]);
+        if (eWave > maxAbs) maxAbs = eWave;
+        if (appState.showLi) {
+          const eLi = Math.abs(cache.liOffsetVals[i] - cache.piVals[i]);
+          if (eLi > maxAbs) maxAbs = eLi;
+        }
+      }
+      const rhMax = (Math.sqrt(xMax) * Math.log(xMax)) / (2 * Math.PI);
+      const yLim = Math.max(maxAbs * 1.15, appState.showRhBound ? Math.min(rhMax * 1.05, maxAbs * 2.2) : 0);
+      const yMin = -yLim;
+      const yMax = yLim;
+
+      const xToPx = (x) => pad.left + ((x - xMin) / (xMax - xMin)) * plotW;
+      const yToPx = (y) => pad.top + plotH - ((y - yMin) / (yMax - yMin)) * plotH;
+
+      // RH Theoretical Envelope Band: +- sqrt(x)*ln(x)/(2*pi)
+      if (appState.showRhBound) {
+        ctx.save();
+        ctx.beginPath();
+        for (let i = 0; i < nPts; i++) {
+          const bound = (Math.sqrt(xs[i]) * Math.log(xs[i])) / (2 * Math.PI);
+          const px = xToPx(xs[i]);
+          const py = yToPx(Math.min(yMax, bound));
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        for (let i = nPts - 1; i >= 0; i--) {
+          const bound = -(Math.sqrt(xs[i]) * Math.log(xs[i])) / (2 * Math.PI);
+          const px = xToPx(xs[i]);
+          const py = yToPx(Math.max(yMin, bound));
+          ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.globalAlpha = 0.08;
+        ctx.fillStyle = tk.sky;
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Horizontal Gridlines
+      ctx.font = `11px ${tk.fontMono}`;
+      ctx.textBaseline = 'middle';
+      const yTicks = niceTicks(yMin, yMax, 4);
+      for (const yt of yTicks) {
+        const py = yToPx(yt);
+        ctx.strokeStyle = Math.abs(yt) < 1e-6 ? tk.outline : tk.outlineVar;
+        ctx.lineWidth = Math.abs(yt) < 1e-6 ? 1.2 : 1;
+        ctx.setLineDash(Math.abs(yt) < 1e-6 ? [] : [3, 4]);
+        ctx.beginPath();
+        ctx.moveTo(pad.left, py);
+        ctx.lineTo(w - pad.right, py);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = tk.variant;
+        ctx.textAlign = 'right';
+        ctx.fillText(yt > 0 ? `+${yt.toFixed(1)}` : yt.toFixed(1), pad.left - 8, py);
+      }
+
+      // X ticks
+      const xTicks = niceTicks(xMin, xMax, 6);
+      ctx.textBaseline = 'top';
+      ctx.textAlign = 'center';
+      for (const xt of xTicks) {
+        if (xt < 2) continue;
+        const px = xToPx(xt);
+        ctx.fillStyle = tk.variant;
+        ctx.fillText(Math.round(xt).toString(), px, h - pad.bottom + 8);
+      }
+
+      // Axes
+      ctx.strokeStyle = tk.outline;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(pad.left, pad.top);
+      ctx.lineTo(pad.left, h - pad.bottom);
+      ctx.lineTo(w - pad.right, h - pad.bottom);
+      ctx.stroke();
+
+      // Li(x) - pi(x) residual
+      if (appState.showLi) {
+        ctx.strokeStyle = tk.sky;
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        for (let i = 0; i < nPts; i++) {
+          const px = xToPx(xs[i]);
+          const py = yToPx(cache.liOffsetVals[i] - cache.piVals[i]);
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // pi_N(x) - pi(x) residual
+      ctx.strokeStyle = tk.brass;
+      ctx.lineWidth = 2;
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      for (let i = 0; i < nPts; i++) {
+        const px = xToPx(xs[i]);
+        const py = yToPx(cache.rBaseVals[i] + pref[i] - cache.piVals[i]);
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      // Crosshair sync
+      const inspectX = appState.hoverX !== null ? appState.hoverX : appState.lockedX;
+      if (inspectX !== null && inspectX >= 2 && inspectX <= xMax) {
+        const cx = xToPx(inspectX);
+        ctx.strokeStyle = tk.sky;
+        ctx.lineWidth = 1;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.moveTo(cx, pad.top);
+        ctx.lineTo(cx, h - pad.bottom);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+    }
+
+    // Draw Critical Strip 0 <= Re(s) <= 1
+    function drawCriticalStrip() {
+      const prep = prepCanvas('canvas-critical');
+      if (!prep) return;
+      const { ctx, w, h } = prep;
+      const tk = getTokens();
+
+      ctx.clearRect(0, 0, w, h);
+
+      const pad = { top: 20, right: 20, bottom: 34, left: 48 };
+      const plotW = w - pad.left - pad.right;
+      const plotH = h - pad.top - pad.bottom;
+
+      const xToPx = (re) => pad.left + re * plotW;
+      const yToPx = (im) => pad.top + plotH - (im / 150) * plotH;
+
+      // Critical strip shaded interior
+      ctx.fillStyle = tk.surface;
+      ctx.fillRect(pad.left, pad.top, plotW, plotH);
+
+      // Horizontal Im(s) ticks
+      ctx.font = `11px ${tk.fontMono}`;
+      ctx.textBaseline = 'middle';
+      for (let g = 0; g <= 150; g += 30) {
+        const py = yToPx(g);
+        ctx.strokeStyle = tk.outlineVar;
+        ctx.lineWidth = 1;
+        ctx.setLineDash([3, 4]);
+        ctx.beginPath();
+        ctx.moveTo(pad.left, py);
+        ctx.lineTo(w - pad.right, py);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = tk.variant;
+        ctx.textAlign = 'right';
+        ctx.fillText(`${g}i`, pad.left - 8, py);
+      }
+
+      // Boundaries Re = 0, Re = 1
+      ctx.strokeStyle = tk.outline;
+      ctx.lineWidth = 1;
+      ctx.strokeRect(pad.left, pad.top, plotW, plotH);
+
+      // Critical Line Re(s) = 0.5
+      const midX = xToPx(0.5);
+      ctx.strokeStyle = tk.brass;
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(midX, pad.top);
+      ctx.lineTo(midX, h - pad.bottom);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // X axis labels
+      ctx.textBaseline = 'top';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = tk.variant;
+      ctx.fillText('0', xToPx(0), h - pad.bottom + 8);
+      ctx.fillStyle = tk.brass;
+      ctx.fillText('Re(s) = 0.5', midX, h - pad.bottom + 8);
+      ctx.fillStyle = tk.variant;
+      ctx.fillText('1', xToPx(1), h - pad.bottom + 8);
+
+      // Cutoff line for active N zeros
+      const maxActiveGamma = ZETA_ZEROS[appState.numZeros - 1];
+      const cutY = yToPx(maxActiveGamma);
+      ctx.strokeStyle = tk.sky;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(pad.left, cutY);
+      ctx.lineTo(w - pad.right, cutY);
+      ctx.stroke();
+
+      ctx.fillStyle = tk.sky;
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'bottom';
+      ctx.fillText(`N = ${appState.numZeros}`, w - pad.right - 6, cutY - 3);
+
+      // Plot all 50 zeros
+      for (let k = 0; k < ZETA_ZEROS.length; k++) {
+        const g = ZETA_ZEROS[k];
+        const py = yToPx(g);
+        const isActive = k < appState.numZeros;
+        const isSelected = k === appState.selectedZeroIdx;
+
+        if (isSelected) {
+          ctx.strokeStyle = tk.sky;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(midX, py, 7, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        ctx.fillStyle = isActive ? tk.brass : tk.ctxLine;
+        ctx.beginPath();
+        ctx.arc(midX, py, isSelected ? 4.2 : isActive ? 3.2 : 2.3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Draw Single Zero Harmonic Wave delta_k(x)
+    function drawHarmonicChart() {
+      const prep = prepCanvas('canvas-harmonic');
+      if (!prep) return;
+      const { ctx, w, h } = prep;
+      const tk = getTokens();
+
+      ctx.clearRect(0, 0, w, h);
+
+      const pad = { top: 14, right: 16, bottom: 28, left: 46 };
+      const plotW = w - pad.left - pad.right;
+      const plotH = h - pad.top - pad.bottom;
+
+      const k = appState.selectedZeroIdx;
+      const wave = cache.singleWaves[k];
+      const xs = cache.xs;
+      const nPts = xs.length;
+
+      let maxAmp = 0.25;
+      for (let i = 0; i < nPts; i++) {
+        const a = Math.abs(wave[i]);
+        if (a > maxAmp) maxAmp = a;
+      }
+      const yLim = maxAmp * 1.2;
+
+      const xToPx = (x) => pad.left + ((x - 2) / (cache.xMax - 2)) * plotW;
+      const yToPx = (y) => pad.top + plotH - ((y + yLim) / (2 * yLim)) * plotH;
+
+      // Zero axis
+      const zeroY = yToPx(0);
+      ctx.strokeStyle = tk.outline;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(pad.left, zeroY);
+      ctx.lineTo(w - pad.right, zeroY);
+      ctx.stroke();
+
+      // Y bounds
+      ctx.font = `10px ${tk.fontMono}`;
+      ctx.fillStyle = tk.variant;
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`+${yLim.toFixed(2)}`, pad.left - 6, pad.top + 6);
+      ctx.fillText('0.00', pad.left - 6, zeroY);
+      ctx.fillText(`-${yLim.toFixed(2)}`, pad.left - 6, h - pad.bottom - 6);
+
+      // Wave curve
+      const isActive = k < appState.numZeros;
+      ctx.strokeStyle = isActive ? tk.brass : tk.sky;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      for (let i = 0; i < nPts; i++) {
+        const px = xToPx(xs[i]);
+        const py = yToPx(wave[i]);
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      // X range labels
+      ctx.textBaseline = 'top';
+      ctx.textAlign = 'left';
+      ctx.fillStyle = tk.variant;
+      ctx.fillText('x = 2', pad.left, h - pad.bottom + 6);
+      ctx.textAlign = 'right';
+      ctx.fillText(`x = ${cache.xMax}`, w - pad.right, h - pad.bottom + 6);
+    }
+
+    // Draw RMSE Convergence Curve across N = 1..50
+    function drawRmseChart() {
+      const prep = prepCanvas('canvas-rmse');
+      if (!prep) return;
+      const { ctx, w, h } = prep;
+      const tk = getTokens();
+
+      ctx.clearRect(0, 0, w, h);
+
+      const pad = { top: 18, right: 20, bottom: 34, left: 48 };
+      const plotW = w - pad.left - pad.right;
+      const plotH = h - pad.top - pad.bottom;
+
+      const rmseByN = cache.rmseByN;
+      let yMax = Math.max(cache.rmseLi * 1.08, rmseByN[0] * 1.15);
+      for (let n = 1; n <= 50; n++) {
+        if (rmseByN[n] * 1.1 > yMax) yMax = rmseByN[n] * 1.1;
+      }
+
+      const xToPx = (n) => pad.left + ((n - 1) / 49) * plotW;
+      const yToPx = (v) => pad.top + plotH - (v / yMax) * plotH;
+
+      // Gridlines
+      ctx.font = `11px ${tk.fontMono}`;
+      ctx.textBaseline = 'middle';
+      const yTicks = niceTicks(0, yMax, 4);
+      for (const yt of yTicks) {
+        const py = yToPx(yt);
+        ctx.strokeStyle = tk.outlineVar;
+        ctx.lineWidth = 1;
+        ctx.setLineDash([3, 4]);
+        ctx.beginPath();
+        ctx.moveTo(pad.left, py);
+        ctx.lineTo(w - pad.right, py);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = tk.variant;
+        ctx.textAlign = 'right';
+        ctx.fillText(yt.toFixed(1), pad.left - 6, py);
+      }
+
+      // X ticks
+      ctx.textBaseline = 'top';
+      ctx.textAlign = 'center';
+      for (const nt of [1, 10, 20, 30, 40, 50]) {
+        const px = xToPx(nt);
+        ctx.fillStyle = tk.variant;
+        ctx.fillText(`${nt}`, px, h - pad.bottom + 8);
+      }
+
+      // Li(x) baseline dashed line
+      const liY = yToPx(cache.rmseLi);
+      ctx.strokeStyle = tk.sky;
+      ctx.lineWidth = 1.4;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      ctx.moveTo(pad.left, liY);
+      ctx.lineTo(w - pad.right, liY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = tk.sky;
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'bottom';
+      ctx.fillText(`Li(x) RMSE: ${cache.rmseLi.toFixed(2)}`, w - pad.right - 4, liY - 3);
+
+      // RMSE Curve N = 1..50
+      ctx.strokeStyle = tk.brass;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      for (let n = 1; n <= 50; n++) {
+        const px = xToPx(n);
+        const py = yToPx(rmseByN[n]);
+        if (n === 1) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      // Active N vertical marker and dot
+      const actX = xToPx(appState.numZeros);
+      const actY = yToPx(rmseByN[appState.numZeros]);
+      ctx.strokeStyle = tk.mint;
+      ctx.lineWidth = 1.2;
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      ctx.moveTo(actX, pad.top);
+      ctx.lineTo(actX, h - pad.bottom);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = tk.mint;
+      ctx.beginPath();
+      ctx.arc(actX, actY, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Update KPI Cards & Inspector Strip
+    function updateMetricsUI() {
+      const N = appState.numZeros;
+      const xMax = appState.xMax;
+      const nPts = cache.xs.length;
+      const gammaN = ZETA_ZEROS[N - 1];
+
+      const exactEnd = cache.piVals[nPts - 1];
+      const waveEnd = cache.rBaseVals[nPts - 1] + cache.prefixWaves[N][nPts - 1];
+      const liEnd = cache.liOffsetVals[nPts - 1];
+      const diffEnd = waveEnd - exactEnd;
+
+      const rmseN = cache.rmseByN[N];
+      const rmseLi = cache.rmseLi;
+      const reductionPct = rmseLi > 0 ? ((1 - rmseN / rmseLi) * 100) : 0;
+
+      const maxErr = cache.maxErrByN[N];
+      const maxErrX = cache.maxErrXByN[N];
+      const rhBound = (Math.sqrt(xMax) * Math.log(xMax)) / (2 * Math.PI);
+
+      const elKpiN = document.getElementById('kpi-n');
+      if (elKpiN) elKpiN.innerHTML = `${N} <span style="font-size: 0.6em; color: var(--on-surface-variant);">/ 50</span>`;
+
+      const elKpiGamma = document.getElementById('kpi-gamma');
+      if (elKpiGamma) elKpiGamma.textContent = `Highest γ${N} = ${gammaN.toFixed(6)}`;
+
+      const elBadgeGamma = document.getElementById('badge-gamma');
+      if (elBadgeGamma) elBadgeGamma.textContent = `γ_N = ${gammaN.toFixed(4)}`;
+
+      const elBadgePrimes = document.getElementById('badge-primes');
+      if (elBadgePrimes) elBadgePrimes.textContent = `${exactEnd} primes ≤ ${xMax}`;
+
+      const elMainBadge = document.getElementById('main-chart-badge');
+      if (elMainBadge) elMainBadge.textContent = `x ∈ [2, ${xMax}]`;
+
+      const elPiN = document.getElementById('kpi-pi-n');
+      if (elPiN) elPiN.textContent = `${waveEnd.toFixed(2)} vs ${exactEnd}`;
+
+      const elEndErr = document.getElementById('kpi-endpoint-err');
+      if (elEndErr) {
+        const sign = diffEnd >= 0 ? '+' : '−';
+        elEndErr.textContent = `Δ = ${sign}${Math.abs(diffEnd).toFixed(2)} · Li(${xMax}) = ${liEnd.toFixed(2)}`;
+      }
+
+      const elRmse = document.getElementById('kpi-rmse');
+      if (elRmse) elRmse.textContent = rmseN.toFixed(3);
+
+      const elRmseGain = document.getElementById('kpi-rmse-gain');
+      if (elRmseGain) {
+        elRmseGain.textContent = `${reductionPct.toFixed(1)}% lower error than Li(x)`;
+      }
+
+      const elMaxErr = document.getElementById('kpi-max-err');
+      if (elMaxErr) elMaxErr.textContent = `${maxErr.toFixed(2)} at x = ${maxErrX.toFixed(1)}`;
+
+      const elRhBound = document.getElementById('kpi-rh-bound');
+      if (elRhBound) elRhBound.textContent = `RH Bound √x·ln(x)/2π ≈ ${rhBound.toFixed(2)}`;
+
+      // Update Inspected Zero & Harmonic Subhead
+      const selIdx = appState.selectedZeroIdx;
+      const selGamma = ZETA_ZEROS[selIdx];
+      const elZeroLbl = document.getElementById('insp-zero-label');
+      if (elZeroLbl) elZeroLbl.textContent = `ρ${selIdx + 1} = 0.5 + ${selGamma.toFixed(4)}i`;
+
+      const elZeroStat = document.getElementById('insp-zero-status');
+      if (elZeroStat) {
+        const active = selIdx < N;
+        elZeroStat.textContent = active ? 'Active in Sum' : 'Inactive (> N)';
+        elZeroStat.className = active ? 'inspector-val mint' : 'inspector-val coral';
+      }
+
+      const elHarmSub = document.getElementById('harmonic-sub');
+      if (elHarmSub) {
+        elHarmSub.textContent = `Contribution of zero k = ${selIdx + 1} (γ = ${selGamma.toFixed(4)}) over [2, ${xMax}]`;
+      }
+
+      updateInspectorReadout();
+    }
+
+    function updateInspectorReadout() {
+      const xMax = cache.xMax;
+      const nPts = cache.xs.length;
+      const targetX = appState.hoverX !== null ? appState.hoverX : (appState.lockedX !== null ? appState.lockedX : xMax);
+      const clampedX = Math.max(2, Math.min(xMax, targetX));
+      const idx = Math.min(nPts - 1, Math.max(0, Math.round(((clampedX - 2) / (xMax - 2)) * (nPts - 1))));
+
+      const xVal = cache.xs[idx];
+      const piVal = cache.piVals[idx];
+      const pinVal = cache.rBaseVals[idx] + cache.prefixWaves[appState.numZeros][idx];
+      const liVal = cache.liOffsetVals[idx];
+      const errVal = pinVal - piVal;
+
+      const elX = document.getElementById('insp-x');
+      const elPi = document.getElementById('insp-pi');
+      const elPin = document.getElementById('insp-pin');
+      const elLi = document.getElementById('insp-li');
+      const elErr = document.getElementById('insp-err');
+
+      if (elX) elX.textContent = xVal.toFixed(1);
+      if (elPi) elPi.textContent = piVal.toString();
+      if (elPin) elPin.textContent = pinVal.toFixed(2);
+      if (elLi) elLi.textContent = liVal.toFixed(2);
+      if (elErr) {
+        const s = errVal >= 0 ? '+' : '−';
+        elErr.textContent = `${s}${Math.abs(errVal).toFixed(2)}`;
+      }
+    }
+
+    function renderZerosTable() {
+      const tbody = document.getElementById('zeros-tbody');
+      if (!tbody) return;
+      const searchEl = document.getElementById('zero-search');
+      const query = searchEl ? searchEl.value.trim().toLowerCase() : '';
+      const nPts = cache.xs.length;
+
+      let rowsHtml = '';
+      for (let k = 0; k < ZETA_ZEROS.length; k++) {
+        const isActive = k < appState.numZeros;
+        if (appState.tableFilter === 'active' && !isActive) continue;
+
+        const g = ZETA_ZEROS[k];
+        const idxStr = `${k + 1}`;
+        const gStr = g.toFixed(6);
+        if (query && !idxStr.includes(query) && !gStr.includes(query)) continue;
+
+        const periodLnX = (2 * Math.PI) / g;
+        const ampEnd = cache.singleWaves[k][nPts - 1];
+        const rowClass = `${k === appState.selectedZeroIdx ? 'selected-zero' : ''} ${isActive ? '' : 'inactive-zero'}`;
+
+        rowsHtml += `
+          <tr class="${rowClass}" onclick="selectZeroRow(${k})">
+            <td><span class="status-dot ${isActive ? 'active' : 'inactive'}"></span>ρ${k + 1}</td>
+            <td>${gStr}</td>
+            <td>${periodLnX.toFixed(4)}</td>
+            <td>${ampEnd >= 0 ? '+' : '−'}${Math.abs(ampEnd).toFixed(3)}</td>
+            <td>
+              <button type="button" class="chip-btn" onclick="event.stopPropagation(); applyZeroCutoff(${k + 1})">Set N=${k + 1}</button>
+            </td>
+          </tr>
+        `;
+      }
+      tbody.innerHTML = rowsHtml || `<tr><td colspan="5" style="text-align: center; padding: var(--space-md); color: var(--on-surface-variant);">No zeros match the current filter.</td></tr>`;
+    }
+
+    function syncPresetChips() {
+      document.querySelectorAll('[data-zeros]').forEach(btn => {
+        btn.classList.toggle('active', Number(btn.dataset.zeros) === appState.numZeros);
+      });
+      document.querySelectorAll('[data-xmax]').forEach(btn => {
+        btn.classList.toggle('active', Number(btn.dataset.xmax) === appState.xMax);
+      });
+      const elFilterAll = document.getElementById('filter-all');
+      const elFilterAct = document.getElementById('filter-active');
+      if (elFilterAll) elFilterAll.classList.toggle('active', appState.tableFilter === 'all');
+      if (elFilterAct) elFilterAct.classList.toggle('active', appState.tableFilter === 'active');
+
+      const elResBtn = document.getElementById('toggle-residuals');
+      const elLiBtn = document.getElementById('toggle-li');
+      const elRBtn = document.getElementById('toggle-r');
+      const elRhBtn = document.getElementById('btn-toggle-rh-bound');
+      const elResPanel = document.getElementById('panel-residuals');
+      const elSum = document.getElementById('toggle-summary');
+
+      if (elResBtn) elResBtn.setAttribute('aria-pressed', String(appState.showResiduals));
+      if (elLiBtn) elLiBtn.setAttribute('aria-pressed', String(appState.showLi));
+      if (elRBtn) elRBtn.setAttribute('aria-pressed', String(appState.showR));
+      if (elRhBtn) elRhBtn.textContent = `RH Envelope: ${appState.showRhBound ? 'On' : 'Off'}`;
+      if (elResPanel) elResPanel.classList.toggle('is-hidden', !appState.showResiduals);
+      if (elSum) {
+        elSum.textContent = appState.showResiduals
+          ? 'Residual panel active · comparing πₙ(x) − π(x) & Li(x) − π(x)'
+          : 'Residual panel hidden · toggle Error Residuals to inspect deviations';
+      }
+    }
+
+    function renderAll() {
+      rebuildCache(appState.xMax);
+      syncPresetChips();
+      updateMetricsUI();
+      drawMainChart();
+      drawResidualChart();
+      drawCriticalStrip();
+      drawHarmonicChart();
+      drawRmseChart();
+      renderZerosTable();
+    }
+
+    async function persistState() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === 'function') {
+        try {
+          await window.notebookAppApi.setAppState({
+            numZeros: appState.numZeros,
+            xMax: appState.xMax,
+            showResiduals: appState.showResiduals,
+            showLi: appState.showLi,
+            showR: appState.showR,
+            showRhBound: appState.showRhBound,
+            selectedZeroIdx: appState.selectedZeroIdx,
+            tableFilter: appState.tableFilter
+          });
+        } catch (err) {
+          // Ignore transient persistence errors
+        }
+      }
+    }
+
+    // Hoisted event handlers for sliders, inputs, presets, toggles
+    function syncZerosFromSlider(val) {
+      const n = Math.max(1, Math.min(50, parseInt(val, 10) || 1));
+      appState.numZeros = n;
+      appState.selectedZeroIdx = n - 1;
+      const numEl = document.getElementById('input-zeros');
+      if (numEl) numEl.value = n;
+      renderAll();
+      persistState();
+    }
+
+    function syncZerosFromNumber(val) {
+      const parsed = parseInt(val, 10);
+      if (isNaN(parsed)) return;
+      const n = Math.max(1, Math.min(50, parsed));
+      appState.numZeros = n;
+      appState.selectedZeroIdx = n - 1;
+      const sldEl = document.getElementById('slider-zeros');
+      if (sldEl) sldEl.value = n;
+      renderAll();
+      persistState();
+    }
+
+    function setZerosPreset(n) {
+      appState.numZeros = n;
+      appState.selectedZeroIdx = n - 1;
+      const sldEl = document.getElementById('slider-zeros');
+      const numEl = document.getElementById('input-zeros');
+      if (sldEl) sldEl.value = n;
+      if (numEl) numEl.value = n;
+      renderAll();
+      persistState();
+    }
+
+    function syncXmaxFromSlider(val) {
+      const x = Math.max(20, Math.min(1000, parseInt(val, 10) || 200));
+      appState.xMax = x;
+      const numEl = document.getElementById('input-xmax');
+      if (numEl) numEl.value = x;
+      renderAll();
+      persistState();
+    }
+
+    function syncXmaxFromNumber(val) {
+      const parsed = parseInt(val, 10);
+      if (isNaN(parsed)) return;
+      const x = Math.max(20, Math.min(1000, parsed));
+      appState.xMax = x;
+      const sldEl = document.getElementById('slider-xmax');
+      if (sldEl) sldEl.value = x;
+      renderAll();
+      persistState();
+    }
+
+    function setXmaxPreset(x) {
+      appState.xMax = x;
+      const sldEl = document.getElementById('slider-xmax');
+      const numEl = document.getElementById('input-xmax');
+      if (sldEl) sldEl.value = x;
+      if (numEl) numEl.value = x;
+      renderAll();
+      persistState();
+    }
+
+    function toggleLayer(key) {
+      appState[key] = !appState[key];
+      renderAll();
+      persistState();
+    }
+
+    function selectZeroRow(idx) {
+      appState.selectedZeroIdx = idx;
+      renderAll();
+      persistState();
+    }
+
+    function applyZeroCutoff(n) {
+      setZerosPreset(n);
+    }
+
+    function setTableFilter(mode) {
+      appState.tableFilter = mode;
+      syncPresetChips();
+      renderZerosTable();
+      persistState();
+    }
+
+    function toggleSweep() {
+      const btnLabel = document.getElementById('play-sweep-label');
+      const banner = document.getElementById('status-banner');
+      if (appState.isSweeping) {
+        clearInterval(sweepTimerId);
+        sweepTimerId = null;
+        appState.isSweeping = false;
+        if (btnLabel) btnLabel.textContent = 'Sweep Zeros (1→50)';
+        if (banner) banner.textContent = `Sweep paused at N = ${appState.numZeros} zeros.`;
+        return;
+      }
+
+      if (appState.numZeros >= 50) {
+        setZerosPreset(1);
+      }
+      appState.isSweeping = true;
+      if (btnLabel) btnLabel.textContent = 'Pause Sweep';
+      if (banner) banner.textContent = 'Sweeping non-trivial zeta zeros N = 1 → 50…';
+
+      sweepTimerId = setInterval(() => {
+        if (appState.numZeros >= 50) {
+          clearInterval(sweepTimerId);
+          sweepTimerId = null;
+          appState.isSweeping = false;
+          if (btnLabel) btnLabel.textContent = 'Sweep Zeros (1→50)';
+          if (banner) banner.textContent = 'Sweep complete: all 50 zeta zeros active.';
+          persistState();
+          return;
+        }
+        setZerosPreset(appState.numZeros + 1);
+      }, 150);
+    }
+
+    function exportDashboardCSV() {
+      const N = appState.numZeros;
+      const pref = cache.prefixWaves[N];
+      const lines = ['x,pi_exact,pi_explicit_N,Li_offset,Riemann_R0,residual_wave,residual_Li'];
+      for (let i = 0; i < cache.xs.length; i++) {
+        const x = cache.xs[i].toFixed(3);
+        const pi = cache.piVals[i];
+        const pin = (cache.rBaseVals[i] + pref[i]).toFixed(5);
+        const li = cache.liOffsetVals[i].toFixed(5);
+        const r0 = cache.rBaseVals[i].toFixed(5);
+        const resW = (cache.rBaseVals[i] + pref[i] - pi).toFixed(5);
+        const resL = (cache.liOffsetVals[i] - pi).toFixed(5);
+        lines.push(`${x},${pi},${pin},${li},${r0},${resW},${resL}`);
+      }
+      const csv = lines.join('\n');
+      const banner = document.getElementById('status-banner');
+      if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === 'function') {
+        window.notebookAppApi.triggerFileDownload({
+          content: csv,
+          contentType: 'text/csv',
+          encoding: 'UTF-8',
+          filename: `riemann_explicit_N${N}_x${appState.xMax}.csv`
+        });
+        if (banner) banner.textContent = `Exported riemann_explicit_N${N}_x${appState.xMax}.csv (${cache.xs.length} samples).`;
+      } else {
+        if (banner) banner.textContent = `Prepared ${cache.xs.length} CSV rows for N = ${N}, x ≤ ${appState.xMax}.`;
+      }
+    }
+
+    function resetDashboard(btn) {
+      if (btn && btn.dataset.armed !== 'true') {
+        btn.dataset.armed = 'true';
+        const span = btn.querySelector('span');
+        if (span) span.textContent = 'Confirm Reset';
+        setTimeout(() => {
+          if (btn.dataset.armed === 'true') {
+            btn.dataset.armed = 'false';
+            if (span) span.textContent = 'Reset';
+          }
+        }, 3000);
+        return;
+      }
+      if (btn) {
+        btn.dataset.armed = 'false';
+        const span = btn.querySelector('span');
+        if (span) span.textContent = 'Reset';
+      }
+      if (appState.isSweeping) toggleSweep();
+      appState.numZeros = 15;
+      appState.xMax = 200;
+      appState.showResiduals = true;
+      appState.showLi = true;
+      appState.showR = true;
+      appState.showRhBound = true;
+      appState.selectedZeroIdx = 14;
+      appState.tableFilter = 'all';
+      appState.hoverX = null;
+      appState.lockedX = null;
+
+      const sz = document.getElementById('slider-zeros');
+      const iz = document.getElementById('input-zeros');
+      const sx = document.getElementById('slider-xmax');
+      const ix = document.getElementById('input-xmax');
+      const zs = document.getElementById('zero-search');
+      if (sz) sz.value = 15;
+      if (iz) iz.value = 15;
+      if (sx) sx.value = 200;
+      if (ix) ix.value = 200;
+      if (zs) zs.value = '';
+
+      renderAll();
+      persistState();
+      const banner = document.getElementById('status-banner');
+      if (banner) banner.textContent = 'Observatory reset to baseline (N = 15, xₘₐₓ = 200).';
+    }
+
+    // Canvas Interactive Pointer & Touch Handlers
+    function attachCanvasInteractions() {
+      const mainCanvas = document.getElementById('canvas-main');
+      const resCanvas = document.getElementById('canvas-residual');
+      const critCanvas = document.getElementById('canvas-critical');
+
+      function handleXHover(canvas, clientX, isClick) {
+        const rect = canvas.getBoundingClientRect();
+        const padLeft = 54;
+        const padRight = 24;
+        const plotW = rect.width - padLeft - padRight;
+        if (plotW <= 0) return;
+        const rel = (clientX - rect.left - padLeft) / plotW;
+        const xVal = 2 + Math.max(0, Math.min(1, rel)) * (cache.xMax - 2);
+        if (isClick) {
+          appState.lockedX = xVal;
+        } else {
+          appState.hoverX = xVal;
+        }
+        drawMainChart();
+        drawResidualChart();
+        updateInspectorReadout();
+      }
+
+      [mainCanvas, resCanvas].forEach(c => {
+        if (!c) return;
+        c.addEventListener('pointermove', (e) => handleXHover(c, e.clientX, false));
+        c.addEventListener('click', (e) => handleXHover(c, e.clientX, true));
+        c.addEventListener('pointerleave', () => {
+          appState.hoverX = null;
+          drawMainChart();
+          drawResidualChart();
+          updateInspectorReadout();
+        });
+      });
+
+      if (critCanvas) {
+        critCanvas.addEventListener('click', (e) => {
+          const rect = critCanvas.getBoundingClientRect();
+          const padTop = 20;
+          const padBottom = 34;
+          const plotH = rect.height - padTop - padBottom;
+          const yRel = 1 - (e.clientY - rect.top - padTop) / plotH;
+          const gammaTarget = Math.max(0, Math.min(150, yRel * 150));
+
+          let bestIdx = 0;
+          let bestDist = Infinity;
+          for (let k = 0; k < ZETA_ZEROS.length; k++) {
+            const d = Math.abs(ZETA_ZEROS[k] - gammaTarget);
+            if (d < bestDist) {
+              bestDist = d;
+              bestIdx = k;
+            }
+          }
+          setZerosPreset(bestIdx + 1);
+        });
+      }
+    }
+
+    // Initialization
+    async function initDashboard() {
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+      if (typeof renderMathInElement === 'function') {
+        renderMathInElement(document.body, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '$', right: '$', display: false }
+          ],
+          throwOnError: false
+        });
+      }
+
+      // Restore persisted state if available
+      if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === 'function') {
+        try {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && typeof saved === 'object') {
+            if (typeof saved.numZeros === 'number') appState.numZeros = Math.max(1, Math.min(50, saved.numZeros));
+            if (typeof saved.xMax === 'number') appState.xMax = Math.max(20, Math.min(1000, saved.xMax));
+            if (typeof saved.showResiduals === 'boolean') appState.showResiduals = saved.showResiduals;
+            if (typeof saved.showLi === 'boolean') appState.showLi = saved.showLi;
+            if (typeof saved.showR === 'boolean') appState.showR = saved.showR;
+            if (typeof saved.showRhBound === 'boolean') appState.showRhBound = saved.showRhBound;
+            if (typeof saved.selectedZeroIdx === 'number') appState.selectedZeroIdx = Math.max(0, Math.min(49, saved.selectedZeroIdx));
+            if (saved.tableFilter === 'all' || saved.tableFilter === 'active') appState.tableFilter = saved.tableFilter;
+          }
+        } catch (err) {
+          // Proceed with defaults
+        }
+      }
+
+      const sz = document.getElementById('slider-zeros');
+      const iz = document.getElementById('input-zeros');
+      const sx = document.getElementById('slider-xmax');
+      const ix = document.getElementById('input-xmax');
+      if (sz) sz.value = appState.numZeros;
+      if (iz) iz.value = appState.numZeros;
+      if (sx) sx.value = appState.xMax;
+      if (ix) ix.value = appState.xMax;
+
+      attachCanvasInteractions();
+      renderAll();
+
+      let resizeTimer = null;
+      window.addEventListener('resize', () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => {
+          drawMainChart();
+          drawResidualChart();
+          drawCriticalStrip();
+          drawHarmonicChart();
+          drawRmseChart();
+        }, 60);
+      });
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === 'function') {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', initDashboard);
+  </script>
+</body>
+</html>
