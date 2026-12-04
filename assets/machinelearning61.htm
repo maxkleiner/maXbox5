@@ -1,0 +1,2326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="tool">
+  <meta name="design-style" content="carbon">
+  <title>Model Railroad Shunt Simulation — maXboxJS DB V100 Layout</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Carbon palette */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      /* Ink */
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      /* Rules */
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      /* Accents */
+      --primary: #0f62fe;
+      --on-primary: #ffffff;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --error: #da1e28;
+      --on-error: #ffffff;
+
+      /* Semantic & Focus */
+      --positive: #198038;
+      --warning: #b28600;
+      --warning-container: #fcf4d6;
+      --positive-container: #defbe6;
+      --error-container: #fff1f1;
+      --focus: #0f62fe;
+
+      /* Data series */
+      --data-1: #0f62fe;
+      --data-2: #6929c4;
+      --data-3: #005d5d;
+      --data-4: #9f1853;
+      --data-context: #8d8d8d;
+
+      /* Canvas model-railroad tokens */
+      --canvas-board: #edf0ec;
+      --canvas-grid: #dde3dc;
+      --canvas-ballast-edge: #9b978e;
+      --canvas-ballast-fill: #b8b3a8;
+      --canvas-ballast-speck-dark: #7d7970;
+      --canvas-ballast-speck-light: #d2cec4;
+      --canvas-sleeper: #593e2b;
+      --canvas-sleeper-hi: #73533c;
+      --canvas-rail-shadow: #4a5056;
+      --canvas-rail-steel: #bcc5cd;
+      --canvas-rail-hi: #eef3f7;
+      --canvas-switch-main: #198038;
+      --canvas-switch-siding: #d97706;
+      --canvas-buffer-frame: #3a3d42;
+      --canvas-buffer-red: #c92a2a;
+      --canvas-buffer-white: #f8f9fa;
+      --canvas-loco-red: #b81d24;
+      --canvas-loco-red-dark: #871217;
+      --canvas-loco-frame: #26292e;
+      --canvas-loco-stripe: #e8e6df;
+      --canvas-loco-glass: #2b3a4a;
+      --canvas-car-blue: #1e5aa8;
+      --canvas-car-blue-dark: #154078;
+      --canvas-car-green: #2c6e3f;
+      --canvas-car-green-dark: #1d4d2b;
+      --canvas-car-roof: #aeb5bc;
+      --canvas-headlight: #fff3b0;
+      --canvas-taillight: #ff3b30;
+      --canvas-shed-roof: #8b5e3c;
+      --canvas-shed-wall: #d6d0c4;
+      --canvas-ink: #161616;
+      --canvas-muted: #525252;
+
+      /* Fonts */
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Style effects */
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --shadow-2: 0 4px 12px rgb(0 0 0 / 0.12);
+      --rule: 1px solid var(--outline-variant);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+
+      /* Type scale (Focused Tool) */
+      --display-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem);
+      --headline-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    header {
+      position: static !important;
+    }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-lg);
+      padding: var(--space-lg);
+      max-width: 1280px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+
+    .page-grid * {
+      min-width: 0;
+    }
+
+    /* Header */
+    .page-header {
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-md);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-md);
+    }
+
+    .headline {
+      font-family: var(--font-headline);
+      font-weight: 300;
+      font-size: var(--display-size);
+      line-height: 1.15;
+      letter-spacing: 0;
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    .headline strong {
+      font-weight: 600;
+    }
+
+    .lede {
+      margin: var(--space-xs) 0 0 0;
+      color: var(--on-surface-variant);
+      font-size: var(--body-size);
+      max-width: 65ch;
+    }
+
+    .header-meta {
+      display: flex;
+      gap: var(--space-sm);
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      height: 24px;
+      padding: 0 var(--space-sm);
+      border-radius: var(--rounded-full);
+      background-color: var(--primary-container);
+      color: var(--on-primary-container);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      letter-spacing: 0.04em;
+    }
+
+    /* Main Workspace Grid: Left Layout Canvas + Right Telemetry */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.7fr) minmax(300px, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    /* Carbon Flat Gray Layers */
+    .layer {
+      background-color: var(--surface-container);
+      border-radius: 0;
+      padding: var(--space-md);
+    }
+
+    .layer .layer {
+      background-color: var(--surface-container-high);
+    }
+
+    .label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--on-surface-variant);
+      margin: 0;
+      display: block;
+    }
+
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-md);
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-sm);
+      margin-bottom: var(--space-md);
+    }
+
+    .section-title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--headline-size);
+      line-height: 1.2;
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    /* Canvas Stage */
+    .canvas-stage {
+      padding: var(--space-md);
+      background-color: var(--surface-container);
+    }
+
+    .canvas-frame {
+      position: relative;
+      width: 100%;
+      background-color: var(--canvas-board);
+      border: 1px solid var(--outline-variant);
+      min-height: 440px;
+      aspect-ratio: 3 / 2;
+      overflow: hidden;
+    }
+
+    canvas#railCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+    }
+
+    .canvas-hint-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      margin-top: var(--space-sm);
+      color: var(--on-surface-variant);
+      font-size: var(--label-size);
+      font-family: var(--font-label);
+    }
+
+    /* Status Banner (Inline notifications) */
+    .status-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      background-color: var(--surface-container);
+      border-left: 3px solid var(--primary);
+      padding: var(--space-sm) var(--space-md);
+      margin-top: var(--space-md);
+      min-height: 44px;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out);
+    }
+
+    .status-strip[data-state="siding"] {
+      border-left-color: var(--warning);
+      background-color: var(--warning-container);
+    }
+
+    .status-strip[data-state="buffer"] {
+      border-left-color: var(--error);
+      background-color: var(--error-container);
+    }
+
+    .status-strip[data-state="running"] {
+      border-left-color: var(--positive);
+      background-color: var(--positive-container);
+    }
+
+    .status-text {
+      font-size: var(--body-size);
+      font-weight: 500;
+      color: var(--on-surface);
+    }
+
+    .status-code {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    /* Control Deck */
+    .control-deck {
+      margin-top: var(--space-md);
+      padding: var(--space-md);
+      background-color: var(--surface-container);
+      border-top: var(--rule);
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .button-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+
+    button.btn {
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      font-weight: 400;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-lg) var(--space-sm) var(--space-md);
+      border-radius: 0;
+      border: 1px solid transparent;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      text-align: left;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out),
+                  outline-color var(--dur-micro) var(--ease-out);
+    }
+
+    button.btn:focus-visible,
+    input[type="range"]:focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    button.btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    button.btn-primary {
+      background-color: var(--primary);
+      color: var(--on-primary);
+    }
+
+    button.btn-primary:hover:not(:disabled) {
+      background-color: color-mix(in srgb, var(--primary), var(--on-surface) 25%);
+    }
+
+    button.btn-secondary {
+      background-color: var(--background);
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+
+    button.btn-secondary:hover:not(:disabled) {
+      background-color: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    button.btn-danger {
+      background-color: var(--background);
+      color: var(--error);
+      border-color: var(--error);
+    }
+
+    button.btn-danger:hover:not(:disabled) {
+      background-color: var(--error-container);
+      color: var(--on-surface);
+    }
+
+    button.btn-active-siding {
+      background-color: var(--on-surface);
+      color: var(--background);
+      border-color: var(--on-surface);
+    }
+
+    button.btn-active-siding:hover:not(:disabled) {
+      background-color: var(--on-surface-variant);
+    }
+
+    /* Speed Slider Group */
+    .speed-control-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: var(--space-md);
+      align-items: end;
+      padding-top: var(--space-sm);
+      border-top: var(--rule);
+    }
+
+    .slider-wrap {
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .slider-label-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-sm);
+    }
+
+    .slider-readout {
+      font-family: var(--font-label);
+      font-size: var(--body-size);
+      font-weight: 500;
+      color: var(--on-surface);
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"].carbon-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 44px;
+      background: transparent;
+      margin: 0;
+      cursor: pointer;
+    }
+
+    input[type="range"].carbon-slider::-webkit-slider-runnable-track {
+      height: 4px;
+      background: var(--outline);
+      border-radius: 0;
+    }
+
+    input[type="range"].carbon-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 24px;
+      margin-top: -10px;
+      background: var(--primary);
+      border: 2px solid var(--background);
+      border-radius: 0;
+    }
+
+    input[type="range"].carbon-slider::-moz-range-track {
+      height: 4px;
+      background: var(--outline);
+      border-radius: 0;
+    }
+
+    input[type="range"].carbon-slider::-moz-range-thumb {
+      width: 16px;
+      height: 24px;
+      background: var(--primary);
+      border: 2px solid var(--background);
+      border-radius: 0;
+    }
+
+    .preset-group {
+      display: flex;
+      gap: var(--space-xs);
+      align-items: center;
+    }
+
+    button.btn-preset {
+      min-height: 44px;
+      padding: 0 var(--space-md);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      background-color: var(--background);
+      color: var(--on-surface);
+      border: 1px solid var(--outline-variant);
+      border-radius: 0;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+
+    button.btn-preset:hover {
+      background-color: var(--surface-container-high);
+    }
+
+    button.btn-preset:focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Telemetry Panel (Right Column) */
+    .telemetry-panel {
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+
+    .tile {
+      background-color: var(--surface-container);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+      border-bottom: 2px solid transparent;
+    }
+
+    .tile.key-tile {
+      border-bottom: var(--indicator);
+      grid-column: span 2;
+    }
+
+    .key-value {
+      font-family: var(--font-label);
+      font-weight: 300;
+      font-size: 1.75rem;
+      line-height: 1.15;
+      color: var(--on-surface);
+      font-variant-numeric: tabular-nums;
+      margin: 0;
+    }
+
+    .tile-value {
+      font-family: var(--font-label);
+      font-weight: 400;
+      font-size: 1.25rem;
+      line-height: 1.2;
+      color: var(--on-surface);
+      font-variant-numeric: tabular-nums;
+      margin: 0;
+    }
+
+    .tile-sub {
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    /* Consist Table */
+    .telemetry-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+    }
+
+    .telemetry-table th {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+      background-color: var(--surface-container-high);
+      text-align: left;
+      padding: var(--space-sm);
+      border-bottom: var(--rule);
+    }
+
+    .telemetry-table td {
+      padding: var(--space-sm);
+      border-bottom: var(--rule);
+      vertical-align: middle;
+    }
+
+    .telemetry-table tr:nth-child(even) td {
+      background-color: var(--surface-container);
+    }
+
+    .telemetry-table td.num,
+    .telemetry-table th.num {
+      text-align: right;
+      font-family: var(--font-label);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .swatch {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      margin-right: var(--space-xs);
+      vertical-align: middle;
+    }
+
+    .swatch-loco { background-color: var(--canvas-loco-red); }
+    .swatch-pass { background-color: var(--canvas-car-blue); }
+    .swatch-freight { background-color: var(--canvas-car-green); }
+
+    /* Dispatch Log */
+    .log-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      background-color: var(--surface-container);
+    }
+
+    .log-list li {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: var(--space-sm);
+      padding: var(--space-sm) var(--space-md);
+      font-size: 0.8125rem;
+      border-top: var(--rule);
+    }
+
+    .log-list li:first-child {
+      border-top: 0;
+    }
+
+    .log-time {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Reference Section */
+    .reference-section {
+      border-top: var(--rule);
+      padding-top: var(--space-lg);
+    }
+
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+
+    .ref-tile {
+      background-color: var(--surface-container);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+      align-content: start;
+    }
+
+    .ref-title {
+      font-weight: 600;
+      font-size: var(--subhead-size);
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    .ref-body {
+      margin: 0;
+      color: var(--on-surface-variant);
+      font-size: 0.9375rem;
+      max-width: 65ch;
+    }
+
+    .source-note {
+      border-top: var(--rule);
+      padding-top: var(--space-md);
+      color: var(--on-surface-variant);
+      font-size: var(--label-size);
+      font-family: var(--font-label);
+    }
+
+    @media (max-width: 960px) {
+      .workspace-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-sm);
+        gap: var(--space-md);
+      }
+
+      .canvas-frame {
+        min-height: 300px;
+      }
+
+      .speed-control-row {
+        grid-template-columns: 1fr;
+      }
+
+      .kpi-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .tile.key-tile {
+        grid-column: span 1;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+    <header class="page-header">
+      <div>
+        <h1 class="headline">Model Railroad <strong>Shunt Simulation maXboxJS</strong></h1>
+        <p class="lede">Interactive H0-scale circular main track with inner shunt siding (Abstellgleis), mechanical turnout switch (Weiche), buffer stop (Prellbock), and 3-unit DB V100 consist.</p>
+      </div>
+      <div class="header-meta">
+        <span class="tag">H0 1:87 Layout</span>
+        <span class="tag">DB Era III/IV</span>
+      </div>
+    </header>
+
+    <section class="workspace-grid" aria-label="Simulation Layout and Telemetry">
+      <!-- Left: Canvas Layout + Interactive Controls -->
+      <div>
+        <div class="canvas-stage">
+          <div class="section-head">
+            <h2 class="section-title">Track Layout &amp; Rolling Stock</h2>
+            <span class="label" id="canvasCoordLabel">Scale 1:87 · R = 235 px</span>
+          </div>
+
+          <div class="canvas-frame" id="canvasFrame">
+            <canvas id="railCanvas" aria-label="Model railroad circular track and shunt siding simulation canvas"></canvas>
+          </div>
+
+          <div class="canvas-hint-row">
+            <span>Tip: Click the turnout switch directly on the canvas or press T to throw points</span>
+            <span>Shortcuts: Space = Run/Pause · R = Reverse · T = Turnout</span>
+          </div>
+
+          <!-- Inline Status Notification -->
+          <div class="status-strip" id="statusStrip" data-state="paused" role="status" aria-live="polite">
+            <span class="status-text" id="statusMessage">Simulation paused on Main Circle. Press Start to depart.</span>
+            <span class="status-code" id="statusCode">IDLE</span>
+          </div>
+
+          <!-- Control Deck -->
+          <div class="control-deck" aria-label="Train and Switch Controls">
+            <div class="button-row">
+              <button type="button" class="btn btn-primary" id="btnStartPause" onclick="toggleStartPause()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" id="iconPlayPause">
+                  <polygon points="6 4 20 12 6 20 6 4"></polygon>
+                </svg>
+                <span id="lblStartPause">Start Simulation</span>
+              </button>
+
+              <button type="button" class="btn btn-secondary" id="btnTurnout" onclick="toggleTurnout()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M6 3v18"></path>
+                  <path d="M6 15c0-4 6-6 12-6"></path>
+                  <circle cx="18" cy="9" r="2"></circle>
+                </svg>
+                <span id="lblTurnout">Turnout: Main Circle</span>
+              </button>
+
+              <button type="button" class="btn btn-secondary" id="btnReverse" onclick="reverseDirection()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M17 2l4 4-4 4"></path>
+                  <path d="M3 11v-1a4 4 0 0 1 4-4h14"></path>
+                  <path d="M7 22l-4-4 4-4"></path>
+                  <path d="M21 13v1a4 4 0 0 1-4 4H3"></path>
+                </svg>
+                <span id="lblReverse">Direction: Forward (CW)</span>
+              </button>
+
+              <button type="button" class="btn btn-danger" id="btnReset" onclick="resetSimulation()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+                  <path d="M3 3v5h5"></path>
+                </svg>
+                <span>Reset Layout</span>
+              </button>
+            </div>
+
+            <div class="speed-control-row">
+              <div class="slider-wrap">
+                <div class="slider-label-line">
+                  <label class="label" for="speedSlider">Throttle / Scale Speed</label>
+                  <span class="slider-readout" id="speedReadout">55 km/h (1.4x)</span>
+                </div>
+                <input type="range" class="carbon-slider" id="speedSlider" min="10" max="120" step="5" value="55" oninput="onSpeedInput(this.value)">
+              </div>
+              <div class="preset-group" aria-label="Speed Presets">
+                <button type="button" class="btn-preset" onclick="setSpeedPreset(25)">Shunt 25</button>
+                <button type="button" class="btn-preset" onclick="setSpeedPreset(55)">Branch 55</button>
+                <button type="button" class="btn-preset" onclick="setSpeedPreset(100)">Express 100</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Real-Time Telemetry & Dispatch Readout -->
+      <aside class="telemetry-panel" aria-label="Real-Time Telemetry Readout">
+        <div class="section-head">
+          <h2 class="section-title">Telemetry Readout</h2>
+          <span class="label" id="simClockLabel">T+ 00:00</span>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="tile key-tile">
+            <span class="label">Active Track &amp; Position</span>
+            <p class="key-value" id="kpiTrackPos">Main Circle · 180.0°</p>
+            <p class="tile-sub" id="kpiTrackSub">Clear of turnout switch zone</p>
+          </div>
+
+          <div class="tile">
+            <span class="label">Turnout (Weiche)</span>
+            <p class="tile-value" id="kpiTurnout">MAIN</p>
+            <p class="tile-sub" id="kpiTurnoutSub">Straight through-route</p>
+          </div>
+
+          <div class="tile">
+            <span class="label">Travel Vector</span>
+            <p class="tile-value" id="kpiDirection">CW (+1)</p>
+            <p class="tile-sub" id="kpiSpeedSub">55 km/h · V100 leading</p>
+          </div>
+
+          <div class="tile">
+            <span class="label">Buffer Clearance</span>
+            <p class="tile-value" id="kpiBufferDist">—</p>
+            <p class="tile-sub" id="kpiBufferSub">Active on shunt siding</p>
+          </div>
+
+          <div class="tile">
+            <span class="label">Cycles &amp; Shunts</span>
+            <p class="tile-value" id="kpiCounters">0 / 0</p>
+            <p class="tile-sub" id="kpiOdometer">0.0 m scale distance</p>
+          </div>
+        </div>
+
+        <!-- Consist Live Position Table -->
+        <div>
+          <div class="section-head">
+            <h3 class="section-title" style="font-size: var(--subhead-size);">Consist Positions</h3>
+            <span class="label">3 Units · 210 px</span>
+          </div>
+          <table class="telemetry-table">
+            <thead>
+              <tr>
+                <th>Unit</th>
+                <th>Track</th>
+                <th class="num">X, Y (px)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="swatch swatch-loco" aria-hidden="true"></span>DB V100 Loco</td>
+                <td id="unit0Track">Main</td>
+                <td class="num" id="unit0Coords">450, 70</td>
+              </tr>
+              <tr>
+                <td><span class="swatch swatch-pass" aria-hidden="true"></span>Passenger Car</td>
+                <td id="unit1Track">Main</td>
+                <td class="num" id="unit1Coords">376, 82</td>
+              </tr>
+              <tr>
+                <td><span class="swatch swatch-freight" aria-hidden="true"></span>Freight Car</td>
+                <td id="unit2Track">Main</td>
+                <td class="num" id="unit2Coords">310, 114</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Live Dispatch Event Log -->
+        <div>
+          <div class="section-head">
+            <h3 class="section-title" style="font-size: var(--subhead-size);">Dispatch Log</h3>
+            <span class="label">Latest Events</span>
+          </div>
+          <ul class="log-list" id="dispatchLog">
+            <li><span class="log-time">00:00</span><span>Layout initialized. DB V100 consist ready on Main Circle.</span></li>
+          </ul>
+        </div>
+      </aside>
+    </section>
+
+    <!-- Operational Notes -->
+    <section class="reference-section" aria-label="Layout Operations Guide">
+      <div class="section-head">
+        <h2 class="section-title">Shunting Operations &amp; Track Architecture</h2>
+        <span class="label">Technical Specification</span>
+      </div>
+
+      <div class="card-grid">
+        <article class="ref-tile">
+          <span class="label">01 · Turnout Interlocking</span>
+          <h3 class="ref-title">Facing &amp; Trailing Switch Logic</h3>
+          <p class="ref-body">The turnout at the 9 o’clock junction routes clockwise trains either along the continuous outer circle or inward onto the 447 px shunt siding. To prevent mid-train derailments, the switch points automatically lock while any rolling stock straddles the frog.</p>
+        </article>
+
+        <article class="ref-tile">
+          <span class="label">02 · Shunt Siding &amp; Buffer Stop</span>
+          <h3 class="ref-title">Abstellgleis to Prellbock</h3>
+          <p class="ref-body">Once diverted onto the siding, the 210 px consist fits completely inside the clearance marker alongside the freight shed. Approaching the red-and-white buffer stop halts the train automatically; engage Reverse Direction to pull back onto the Main Circle.</p>
+        </article>
+
+        <article class="ref-tile">
+          <span class="label">03 · Bogie-Tracked Consist</span>
+          <h3 class="ref-title">DB V100 + Coaches</h3>
+          <p class="ref-body">Each vehicle computes independent front and rear bogie coordinates along the parameterized circle and clothoid-matched siding arc, keeping couplers linked and directional headlights aligned to the true rail tangent.</p>
+        </article>
+      </div>
+
+      <p class="source-note">
+        Source architecture: Pascal/maXbox simulation pattern (model_railroad_shunt_simulation.pas and maXbox canvas timer loops) &amp; Trans Europ Express / DB rolling stock reference.
+      </p>
+    </section>
+  </main>
+
+  <api-shim></api-shim>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. LOGICAL CANVAS GEOMETRY (900 x 600 Coordinate Space)
+      // =========================================================================
+      const LOGICAL_W = 900;
+      const LOGICAL_H = 600;
+
+      // Main Circle centered at (450, 305), radius 235 px
+      const CX = 450;
+      const CY = 305;
+      const R_MAIN = 235;
+      const L_MAIN = 2 * Math.PI * R_MAIN; // ~1476.55 px
+
+      // Turnout located at 9 o'clock: (CX - R_MAIN, CY) = (215, 305)
+      // Arc parameter sMain = 0 at 9 o'clock, increasing CLOCKWISE:
+      //   sMain = 0           -> 9 o'clock (215, 305), tangent (0, -1) UP
+      //   sMain = L_MAIN/4    -> 12 o'clock (450, 70), tangent (+1, 0) RIGHT
+      //   sMain = L_MAIN/2    -> 3 o'clock (685, 305), tangent (0, +1) DOWN
+      //   sMain = 3*L_MAIN/4  -> 6 o'clock (450, 540), tangent (-1, 0) LEFT
+      const SW_X = CX - R_MAIN; // 215
+      const SW_Y = CY;          // 305
+
+      // Inner Shunt Siding (Abstellgleis):
+      // Arc 1: radius R_SIDING = 135, center (SW_X + 135, SW_Y) = (350, 305)
+      // Sweeps 105 deg (1.8325957 rad) clockwise from pi -> pi + 1.8326
+      const R_SIDING = 135;
+      const SIDING_CX = SW_X + R_SIDING; // 350
+      const SIDING_CY = SW_Y;            // 305
+      const SIDING_ARC_RAD = (105 * Math.PI) / 180;
+      const L_SIDING_ARC = R_SIDING * SIDING_ARC_RAD; // ~247.40 px
+      const L_SIDING_STRAIGHT = 200;
+      const L_SIDING = L_SIDING_ARC + L_SIDING_STRAIGHT; // ~447.40 px
+      const BUFFER_STOP_S = L_SIDING - 16; // Front buffer stops cleanly at Prellbock (~431.4 px)
+
+      // Precompute end of Arc 1 for straight segment
+      const ALPHA_END = Math.PI + SIDING_ARC_RAD;
+      const ARC_END_X = SIDING_CX + R_SIDING * Math.cos(ALPHA_END);
+      const ARC_END_Y = SIDING_CY + R_SIDING * Math.sin(ALPHA_END);
+      const STRAIGHT_TX = -Math.sin(ALPHA_END);
+      const STRAIGHT_TY = Math.cos(ALPHA_END);
+
+      // Train Consist Definition (offsets measured backward from leading bumper d = 0)
+      const TRAIN_SPAN = 212;
+      const CARS = [
+        {
+          id: 'loco',
+          name: `DB V100`,
+          length: 64,
+          width: 22,
+          frontBogie: 14,
+          rearBogie: 50,
+          centerOffset: 32
+        },
+        {
+          id: 'pass',
+          name: `Passenger Car`,
+          length: 74,
+          width: 21,
+          frontBogie: 84,
+          rearBogie: 128,
+          centerOffset: 106
+        },
+        {
+          id: 'freight',
+          name: `Freight Car`,
+          length: 62,
+          width: 21,
+          frontBogie: 158,
+          rearBogie: 196,
+          centerOffset: 177
+        }
+      ];
+
+      // =========================================================================
+      // 2. THEME TOKEN READER (Reads CSS Custom Properties from :root)
+      // =========================================================================
+      function readToken(name, fallback) {
+        const val = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+        return val || fallback;
+      }
+
+      const PAL = {
+        board: readToken('--canvas-board', '#edf0ec'),
+        grid: readToken('--canvas-grid', '#dde3dc'),
+        ballastEdge: readToken('--canvas-ballast-edge', '#9b978e'),
+        ballastFill: readToken('--canvas-ballast-fill', '#b8b3a8'),
+        ballastDark: readToken('--canvas-ballast-speck-dark', '#7d7970'),
+        ballastLight: readToken('--canvas-ballast-speck-light', '#d2cec4'),
+        sleeper: readToken('--canvas-sleeper', '#593e2b'),
+        sleeperHi: readToken('--canvas-sleeper-hi', '#73533c'),
+        railShadow: readToken('--canvas-rail-shadow', '#4a5056'),
+        railSteel: readToken('--canvas-rail-steel', '#bcc5cd'),
+        railHi: readToken('--canvas-rail-hi', '#eef3f7'),
+        switchMain: readToken('--canvas-switch-main', '#198038'),
+        switchSiding: readToken('--canvas-switch-siding', '#d97706'),
+        bufferFrame: readToken('--canvas-buffer-frame', '#3a3d42'),
+        bufferRed: readToken('--canvas-buffer-red', '#c92a2a'),
+        bufferWhite: readToken('--canvas-buffer-white', '#f8f9fa'),
+        locoRed: readToken('--canvas-loco-red', '#b81d24'),
+        locoRedDark: readToken('--canvas-loco-red-dark', '#871217'),
+        locoFrame: readToken('--canvas-loco-frame', '#26292e'),
+        locoStripe: readToken('--canvas-loco-stripe', '#e8e6df'),
+        locoGlass: readToken('--canvas-loco-glass', '#2b3a4a'),
+        carBlue: readToken('--canvas-car-blue', '#1e5aa8'),
+        carBlueDark: readToken('--canvas-car-blue-dark', '#154078'),
+        carGreen: readToken('--canvas-car-green', '#2c6e3f'),
+        carGreenDark: readToken('--canvas-car-green-dark', '#1d4d2b'),
+        carRoof: readToken('--canvas-car-roof', '#aeb5bc'),
+        headlight: readToken('--canvas-headlight', '#fff3b0'),
+        taillight: readToken('--canvas-taillight', '#ff3b30'),
+        shedRoof: readToken('--canvas-shed-roof', '#8b5e3c'),
+        shedWall: readToken('--canvas-shed-wall', '#d6d0c4'),
+        ink: readToken('--canvas-ink', '#161616'),
+        muted: readToken('--canvas-muted', '#525252'),
+        primary: readToken('--primary', '#0f62fe'),
+        white: readToken('--background', '#ffffff')
+      };
+
+      // Deterministic PRNG for ballast gravel speckles (zero frame flicker)
+      const BALLAST_SPECKS = [];
+      function generateBallastSpecks() {
+        let seed = 42197;
+        function rand() {
+          seed = (seed * 1664525 + 1013904223) >>> 0;
+          return seed / 4294967296;
+        }
+        // Main circle specks
+        for (let i = 0; i < 650; i++) {
+          const s = rand() * L_MAIN;
+          const pt = getMainPoint(s);
+          const offset = (rand() - 0.5) * 32;
+          const nx = -pt.ty;
+          const ny = pt.tx;
+          BALLAST_SPECKS.push({
+            x: pt.x + nx * offset,
+            y: pt.y + ny * offset,
+            r: 0.8 + rand() * 1.4,
+            dark: rand() > 0.45
+          });
+        }
+        // Siding specks
+        for (let i = 0; i < 210; i++) {
+          const s = rand() * (L_SIDING + 12);
+          const pt = getSidingPoint(s);
+          const offset = (rand() - 0.5) * 32;
+          const nx = -pt.ty;
+          const ny = pt.tx;
+          BALLAST_SPECKS.push({
+            x: pt.x + nx * offset,
+            y: pt.y + ny * offset,
+            r: 0.8 + rand() * 1.4,
+            dark: rand() > 0.45
+          });
+        }
+      }
+
+      // =========================================================================
+      // 3. SIMULATION STATE
+      // =========================================================================
+      const DEFAULT_STATE = {
+        running: false,
+        turnout: 'MAIN',     // 'MAIN' or 'SIDING'
+        direction: 1,        // 1 = Forward (Clockwise), -1 = Reverse (Counter-Clockwise)
+        speedKmh: 55,        // 10 .. 120 km/h
+        onSiding: false,     // true when leading bumper has entered the siding
+        sMain: L_MAIN * 0.35,// initial position at ~1:30 o'clock on Main Circle
+        sSiding: 0,          // position along siding when onSiding === true
+        laps: 0,
+        shunts: 0,
+        totalMeters: 0,
+        elapsedSec: 0,
+        hitBuffer: false,
+        switchBlocked: false
+      };
+
+      let sim = Object.assign({}, DEFAULT_STATE);
+      let switchBladeBlend = 0; // 0 = MAIN, 1 = SIDING (smooth visual animation)
+      let lastFrameTs = null;
+      let animId = null;
+      let persistTimer = null;
+      const logEntries = [];
+
+      // =========================================================================
+      // 4. TRACK PARAMETRIC HELPERS
+      // =========================================================================
+      function modMain(s) {
+        return ((s % L_MAIN) + L_MAIN) % L_MAIN;
+      }
+
+      function getMainPoint(s) {
+        const sm = modMain(s);
+        const theta = Math.PI + (sm / R_MAIN);
+        return {
+          x: CX + R_MAIN * Math.cos(theta),
+          y: CY + R_MAIN * Math.sin(theta),
+          tx: -Math.sin(theta),
+          ty: Math.cos(theta),
+          branch: 'Main',
+          s: sm
+        };
+      }
+
+      function getSidingPoint(s) {
+        if (s <= L_SIDING_ARC) {
+          const alpha = Math.PI + (s / R_SIDING);
+          return {
+            x: SIDING_CX + R_SIDING * Math.cos(alpha),
+            y: SIDING_CY + R_SIDING * Math.sin(alpha),
+            tx: -Math.sin(alpha),
+            ty: Math.cos(alpha),
+            branch: 'Siding',
+            s: s
+          };
+        }
+        const dist = s - L_SIDING_ARC;
+        return {
+          x: ARC_END_X + STRAIGHT_TX * dist,
+          y: ARC_END_Y + STRAIGHT_TY * dist,
+          tx: STRAIGHT_TX,
+          ty: STRAIGHT_TY,
+          branch: 'Siding',
+          s: s
+        };
+      }
+
+      // Returns exact track coordinates for any offset d behind the train's leading bumper
+      function getConsistPoint(d) {
+        if (sim.onSiding) {
+          const u = sim.sSiding - d;
+          if (u >= 0) {
+            return getSidingPoint(u);
+          }
+          return getMainPoint(L_MAIN + u);
+        }
+        return getMainPoint(sim.sMain - d);
+      }
+
+      // Check if any part of the consist is physically straddling the turnout frog zone
+      function isTrainOnSwitchZone() {
+        const margin = 18;
+        if (sim.onSiding) {
+          const sFront = sim.sSiding;
+          const sRear = sim.sSiding - TRAIN_SPAN;
+          // Train straddles s=0 whenever sRear < margin and sFront > -margin
+          return sRear <= margin && sFront >= -margin;
+        }
+        // On main circle, check if any point along [sMain - TRAIN_SPAN, sMain] is near 0 (mod L_MAIN)
+        const steps = 10;
+        for (let i = 0; i <= steps; i++) {
+          const d = (TRAIN_SPAN * i) / steps;
+          const sm = modMain(sim.sMain - d);
+          if (sm <= margin || sm >= L_MAIN - margin) {
+            return true;
+          }
+        }
+        return false;
+      }
+
+      function addDispatchLog(message) {
+        const mins = Math.floor(sim.elapsedSec / 60);
+        const secs = Math.floor(sim.elapsedSec % 60);
+        const stamp = String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0');
+        logEntries.unshift({ time: stamp, msg: message });
+        if (logEntries.length > 6) {
+          logEntries.length = 6;
+        }
+        renderDispatchLog();
+      }
+
+      function renderDispatchLog() {
+        const ul = document.getElementById('dispatchLog');
+        if (!ul) return;
+        ul.innerHTML = '';
+        for (let i = 0; i < logEntries.length; i++) {
+          const li = document.createElement('li');
+          const tSpan = document.createElement('span');
+          tSpan.className = 'log-time';
+          tSpan.textContent = logEntries[i].time;
+          const mSpan = document.createElement('span');
+          mSpan.textContent = logEntries[i].msg;
+          li.appendChild(tSpan);
+          li.appendChild(mSpan);
+          ul.appendChild(li);
+        }
+      }
+
+      // =========================================================================
+      // 5. PERSISTENCE VIA GEMINI NOTEBOOK SHIM API
+      // =========================================================================
+      function scheduleSaveState() {
+        if (persistTimer) {
+          clearTimeout(persistTimer);
+        }
+        persistTimer = setTimeout(saveStateNow, 180);
+      }
+
+      async function saveStateNow() {
+        if (!window.notebookAppApi || typeof window.notebookAppApi.setAppState !== 'function') {
+          return;
+        }
+        try {
+          await window.notebookAppApi.setAppState({
+            running: sim.running,
+            turnout: sim.turnout,
+            direction: sim.direction,
+            speedKmh: sim.speedKmh,
+            onSiding: sim.onSiding,
+            sMain: Number(sim.sMain.toFixed(2)),
+            sSiding: Number(sim.sSiding.toFixed(2)),
+            laps: sim.laps,
+            shunts: sim.shunts,
+            totalMeters: Number(sim.totalMeters.toFixed(2)),
+            elapsedSec: Number(sim.elapsedSec.toFixed(1)),
+            hitBuffer: sim.hitBuffer
+          });
+        } catch (err) {
+          // Ignore transient host persistence errors
+        }
+      }
+
+      async function loadInitialState() {
+        if (!window.notebookAppApi || typeof window.notebookAppApi.getAppState !== 'function') {
+          return;
+        }
+        try {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && typeof saved === 'object') {
+            if (typeof saved.running === 'boolean') sim.running = saved.running;
+            if (saved.turnout === 'MAIN' || saved.turnout === 'SIDING') sim.turnout = saved.turnout;
+            if (saved.direction === 1 || saved.direction === -1) sim.direction = saved.direction;
+            if (typeof saved.speedKmh === 'number') sim.speedKmh = Math.max(10, Math.min(120, saved.speedKmh));
+            if (typeof saved.onSiding === 'boolean') sim.onSiding = saved.onSiding;
+            if (typeof saved.sMain === 'number') sim.sMain = modMain(saved.sMain);
+            if (typeof saved.sSiding === 'number') sim.sSiding = Math.max(0, Math.min(BUFFER_STOP_S, saved.sSiding));
+            if (typeof saved.laps === 'number') sim.laps = saved.laps;
+            if (typeof saved.shunts === 'number') sim.shunts = saved.shunts;
+            if (typeof saved.totalMeters === 'number') sim.totalMeters = saved.totalMeters;
+            if (typeof saved.elapsedSec === 'number') sim.elapsedSec = saved.elapsedSec;
+            if (typeof saved.hitBuffer === 'boolean') sim.hitBuffer = saved.hitBuffer;
+            switchBladeBlend = sim.turnout === 'SIDING' ? 1 : 0;
+            addDispatchLog(`Session restored from saved layout state.`);
+          }
+        } catch (err) {
+          // Fallback cleanly to defaults
+        }
+      }
+
+      // =========================================================================
+      // 6. USER ACTIONS (Hoisted Function Declarations)
+      // =========================================================================
+      function toggleStartPause() {
+        if (sim.hitBuffer && sim.direction === 1) {
+          updateStatusBanner('buffer', `At Buffer Stop (Prellbock). Click Reverse Direction to back out.`, `BUFFER STOP`);
+          return;
+        }
+        if (sim.switchBlocked && sim.direction === -1) {
+          updateStatusBanner('siding', `Switch misaligned for siding exit. Toggle Turnout to Siding first.`, `SWITCH GUARD`);
+          return;
+        }
+        sim.running = !sim.running;
+        sim.hitBuffer = false;
+        sim.switchBlocked = false;
+        addDispatchLog(sim.running ? `Throttle opened (${sim.speedKmh} km/h).` : `Train braked to halt.`);
+        updateUI();
+        scheduleSaveState();
+      }
+
+      function toggleTurnout() {
+        if (isTrainOnSwitchZone()) {
+          updateStatusBanner('siding', `Turnout locked while consist occupies switch frog.`, `LOCKED`);
+          return;
+        }
+        sim.turnout = sim.turnout === 'MAIN' ? 'SIDING' : 'MAIN';
+        sim.switchBlocked = false;
+        addDispatchLog(`Turnout (Weiche) thrown -> ${sim.turnout === 'MAIN' ? 'MAIN CIRCLE' : 'SHUNT SIDING'}.`);
+        updateUI();
+        scheduleSaveState();
+      }
+
+      function reverseDirection() {
+        sim.direction = sim.direction === 1 ? -1 : 1;
+        sim.hitBuffer = false;
+        sim.switchBlocked = false;
+        addDispatchLog(`Reverser engaged -> ${sim.direction === 1 ? 'FORWARD (CW)' : 'REVERSE (CCW)'}.`);
+        updateUI();
+        scheduleSaveState();
+      }
+
+      function resetSimulation() {
+        sim = Object.assign({}, DEFAULT_STATE);
+        switchBladeBlend = 0;
+        logEntries.length = 0;
+        addDispatchLog(`Layout reset. DB V100 consist positioned on Main Circle.`);
+        updateUI();
+        renderCanvas();
+        scheduleSaveState();
+      }
+
+      function onSpeedInput(val) {
+        const parsed = Number(val);
+        if (!Number.isFinite(parsed)) return;
+        sim.speedKmh = Math.max(10, Math.min(120, parsed));
+        updateUI();
+        scheduleSaveState();
+      }
+
+      function setSpeedPreset(val) {
+        const slider = document.getElementById('speedSlider');
+        if (slider) slider.value = String(val);
+        onSpeedInput(val);
+      }
+
+      // =========================================================================
+      // 7. PHYSICS & KINEMATICS STEP
+      // =========================================================================
+      function stepSimulation(dt) {
+        // Animate switch blades smoothly toward target
+        const targetBlend = sim.turnout === 'SIDING' ? 1 : 0;
+        if (switchBladeBlend !== targetBlend) {
+          const diff = targetBlend - switchBladeBlend;
+          const step = Math.sign(diff) * Math.min(Math.abs(diff), dt * 6);
+          switchBladeBlend += step;
+        }
+
+        if (!sim.running) return;
+
+        sim.elapsedSec += dt;
+
+        // Convert scale speed (10..120 km/h) into logical px/sec (22..240 px/s)
+        const pxPerSec = sim.speedKmh * 2.0;
+        const deltaS = pxPerSec * dt * sim.direction;
+
+        // Scale distance in H0 meters (1476 px ≈ 5.4 m layout loop)
+        sim.totalMeters += Math.abs(deltaS) * 0.00365;
+
+        if (!sim.onSiding) {
+          const prevS = sim.sMain;
+          let nextS = prevS + deltaS;
+
+          if (sim.direction === 1 && prevS < L_MAIN && nextS >= L_MAIN) {
+            // Crossed s = 0 moving CLOCKWISE (facing-point approach into turnout)
+            const overshoot = nextS - L_MAIN;
+            if (sim.turnout === 'SIDING') {
+              sim.onSiding = true;
+              sim.sSiding = overshoot;
+              sim.shunts += 1;
+              addDispatchLog(`V100 diverted through turnout onto Shunt Siding.`);
+            } else {
+              sim.sMain = modMain(nextS);
+              sim.laps += 1;
+              addDispatchLog(`Completed Main Circle lap #${sim.laps}.`);
+            }
+          } else if (sim.direction === -1 && prevS >= 0 && nextS < 0) {
+            // Trailing-point clockwise-backward crossing at s = 0 on Main Circle
+            sim.sMain = modMain(nextS);
+          } else {
+            sim.sMain = modMain(nextS);
+          }
+        } else {
+          // Train front is on Siding (or partially straddling turnout while backing out)
+          const prevS = sim.sSiding;
+          let nextS = prevS + deltaS;
+
+          // Safety interlock: if reversing out of siding while turnout is set to MAIN,
+          // halt before the rear of the train reaches the frog
+          if (sim.direction === -1 && sim.turnout === 'MAIN' && prevS > 14 && nextS <= 14) {
+            sim.sSiding = 14;
+            sim.running = false;
+            sim.switchBlocked = true;
+            addDispatchLog(`Halted before frog: Turnout is set to MAIN.`);
+          } else if (sim.direction === 1 && nextS >= BUFFER_STOP_S) {
+            // Reached Prellbock (Buffer Stop)
+            sim.sSiding = BUFFER_STOP_S;
+            sim.running = false;
+            sim.hitBuffer = true;
+            addDispatchLog(`Halted cleanly at Buffer Stop (Prellbock).`);
+          } else if (sim.direction === -1 && nextS <= 0) {
+            // Front bumper exited siding back onto Main Circle
+            sim.onSiding = false;
+            sim.sMain = modMain(L_MAIN + nextS);
+            sim.sSiding = 0;
+            addDispatchLog(`Consist cleared Shunt Siding onto Main Circle.`);
+          } else {
+            sim.sSiding = nextS;
+          }
+        }
+      }
+
+      // =========================================================================
+      // 8. CANVAS TRACK & TRAIN RENDERING
+      // =========================================================================
+      function drawTrackBallastAndSleepers(ctx) {
+        // 1. Sub-ballast edge shadow
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        // Main Circle ballast
+        ctx.beginPath();
+        ctx.arc(CX, CY, R_MAIN, 0, Math.PI * 2);
+        ctx.strokeStyle = PAL.ballastEdge;
+        ctx.lineWidth = 38;
+        ctx.stroke();
+
+        ctx.strokeStyle = PAL.ballastFill;
+        ctx.lineWidth = 32;
+        ctx.stroke();
+
+        // Siding ballast
+        ctx.beginPath();
+        ctx.moveTo(SW_X, SW_Y);
+        ctx.arc(SIDING_CX, SIDING_CY, R_SIDING, Math.PI, ALPHA_END, false);
+        ctx.lineTo(ARC_END_X + STRAIGHT_TX * (L_SIDING_STRAIGHT + 10), ARC_END_Y + STRAIGHT_TY * (L_SIDING_STRAIGHT + 10));
+        ctx.strokeStyle = PAL.ballastEdge;
+        ctx.lineWidth = 38;
+        ctx.stroke();
+
+        ctx.strokeStyle = PAL.ballastFill;
+        ctx.lineWidth = 32;
+        ctx.stroke();
+
+        // Ballast gravel speckles
+        for (let i = 0; i < BALLAST_SPECKS.length; i++) {
+          const sp = BALLAST_SPECKS[i];
+          ctx.fillStyle = sp.dark ? PAL.ballastDark : PAL.ballastLight;
+          ctx.fillRect(sp.x, sp.y, sp.r, sp.r);
+        }
+
+        // 2. Wooden Sleepers (Main Circle)
+        const sleeperStep = 11.5;
+        const nMain = Math.floor(L_MAIN / sleeperStep);
+        for (let i = 0; i < nMain; i++) {
+          const s = (i * L_MAIN) / nMain;
+          const pt = getMainPoint(s);
+          drawSleeper(ctx, pt.x, pt.y, pt.tx, pt.ty, 23);
+        }
+
+        // Wooden Sleepers (Siding, start slightly past frog so sleepers don't overlap messily)
+        const nSiding = Math.floor((L_SIDING - 28) / sleeperStep);
+        for (let i = 0; i <= nSiding; i++) {
+          const s = 34 + i * sleeperStep;
+          if (s > L_SIDING + 2) break;
+          const pt = getSidingPoint(s);
+          drawSleeper(ctx, pt.x, pt.y, pt.tx, pt.ty, 23);
+        }
+
+        // Extended turnout sleepers at switch throat
+        for (let s = 4; s <= 28; s += 10) {
+          const ptM = getMainPoint(s);
+          const ptS = getSidingPoint(s);
+          const midX = (ptM.x + ptS.x) / 2;
+          const midY = (ptM.y + ptS.y) / 2;
+          const span = Math.hypot(ptM.x - ptS.x, ptM.y - ptS.y) + 23;
+          drawSleeper(ctx, midX, midY, ptM.tx, ptM.ty, span);
+        }
+
+        ctx.restore();
+      }
+
+      function drawSleeper(ctx, x, y, tx, ty, len) {
+        const angle = Math.atan2(ty, tx);
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(angle);
+        ctx.fillStyle = PAL.sleeper;
+        ctx.fillRect(-2.4, -len / 2, 4.8, len);
+        ctx.fillStyle = PAL.sleeperHi;
+        ctx.fillRect(-1.2, -len / 2 + 1, 1.4, len - 2);
+        ctx.restore();
+      }
+
+      function drawSteelRails(ctx) {
+        const halfGauge = 6.5;
+
+        // Helper for dual rails along Main Circle
+        function strokeMainRail(radius, color, width) {
+          ctx.beginPath();
+          ctx.arc(CX, CY, radius, 0, Math.PI * 2);
+          ctx.strokeStyle = color;
+          ctx.lineWidth = width;
+          ctx.stroke();
+        }
+
+        // Helper for dual rails along Siding
+        function strokeSidingOffset(offset, color, width) {
+          ctx.beginPath();
+          const steps = 64;
+          for (let i = 0; i <= steps; i++) {
+            const s = (i / steps) * L_SIDING;
+            const pt = getSidingPoint(s);
+            const nx = -pt.ty;
+            const ny = pt.tx;
+            const px = pt.x + nx * offset;
+            const py = pt.y + ny * offset;
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.strokeStyle = color;
+          ctx.lineWidth = width;
+          ctx.stroke();
+        }
+
+        ctx.save();
+        ctx.lineCap = 'butt';
+
+        // Main Circle Rail Base Shadows
+        strokeMainRail(R_MAIN - halfGauge, PAL.railShadow, 3.6);
+        strokeMainRail(R_MAIN + halfGauge, PAL.railShadow, 3.6);
+        // Siding Rail Base Shadows
+        strokeSidingOffset(-halfGauge, PAL.railShadow, 3.6);
+        strokeSidingOffset(halfGauge, PAL.railShadow, 3.6);
+
+        // Main Circle Steel Body
+        strokeMainRail(R_MAIN - halfGauge, PAL.railSteel, 2.2);
+        strokeMainRail(R_MAIN + halfGauge, PAL.railSteel, 2.2);
+        // Siding Steel Body
+        strokeSidingOffset(-halfGauge, PAL.railSteel, 2.2);
+        strokeSidingOffset(halfGauge, PAL.railSteel, 2.2);
+
+        // Specular Railhead Sheen
+        strokeMainRail(R_MAIN - halfGauge, PAL.railHi, 0.9);
+        strokeMainRail(R_MAIN + halfGauge, PAL.railHi, 0.9);
+        strokeSidingOffset(-halfGauge, PAL.railHi, 0.9);
+        strokeSidingOffset(halfGauge, PAL.railHi, 0.9);
+
+        ctx.restore();
+      }
+
+      function drawTurnoutMechanism(ctx) {
+        const halfGauge = 6.5;
+        const bladeStart = 3;
+        const bladeEnd = 34;
+
+        // Animated switch blades (Weichenzungen) pivoting between Main and Siding
+        const pM0 = getMainPoint(bladeStart);
+        const pM1 = getMainPoint(bladeEnd);
+        const pS1 = getSidingPoint(bladeEnd);
+
+        // Left & Right blade tips interpolate smoothly
+        function lerpPt(a, b, t) {
+          return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+        }
+
+        const nM0 = { x: -pM0.ty, y: pM0.tx };
+        const nM1 = { x: -pM1.ty, y: pM1.tx };
+        const nS1 = { x: -pS1.ty, y: pS1.tx };
+
+        const bladeRootL = { x: pM0.x - nM0.x * halfGauge, y: pM0.y - nM0.y * halfGauge };
+        const bladeRootR = { x: pM0.x + nM0.x * halfGauge, y: pM0.y + nM0.y * halfGauge };
+
+        const tipMainL = { x: pM1.x - nM1.x * halfGauge, y: pM1.y - nM1.y * halfGauge };
+        const tipSidL = { x: pS1.x - nS1.x * halfGauge, y: pS1.y - nS1.y * halfGauge };
+        const tipMainR = { x: pM1.x + nM1.x * halfGauge, y: pM1.y + nM1.y * halfGauge };
+        const tipSidR = { x: pS1.x + nS1.x * halfGauge, y: pS1.y + nS1.y * halfGauge };
+
+        const activeTipL = lerpPt(tipMainL, tipSidL, switchBladeBlend);
+        const activeTipR = lerpPt(tipMainR, tipSidR, switchBladeBlend);
+
+        ctx.save();
+        // Switch blades highlighted in bright brass/steel
+        ctx.strokeStyle = PAL.primary;
+        ctx.lineWidth = 3.2;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(bladeRootL.x, bladeRootL.y);
+        ctx.lineTo(activeTipL.x, activeTipL.y);
+        ctx.moveTo(bladeRootR.x, bladeRootR.y);
+        ctx.lineTo(activeTipR.x, activeTipR.y);
+        ctx.stroke();
+
+        // Active route indicator glow chevron at switch throat
+        const routePt = switchBladeBlend > 0.5 ? getSidingPoint(46) : getMainPoint(46);
+        ctx.fillStyle = sim.turnout === 'SIDING' ? PAL.switchSiding : PAL.switchMain;
+        ctx.beginPath();
+        ctx.arc(routePt.x, routePt.y, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Fouling Point Post (Grenzzeichen) where siding clears main line (~s = 135)
+        const gpM = getMainPoint(135);
+        const gpS = getSidingPoint(135);
+        const gzX = (gpM.x + gpS.x) / 2;
+        const gzY = (gpM.y + gpS.y) / 2;
+        ctx.fillStyle = PAL.bufferWhite;
+        ctx.strokeStyle = PAL.bufferRed;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(gzX, gzY, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Switch Lantern & Lever Box (Weichenlaterne) outside 9 o'clock rail
+        const boxX = SW_X - 42;
+        const boxY = SW_Y;
+        const locked = isTrainOnSwitchZone();
+
+        // Tie rod connecting lever box to switch blades
+        ctx.strokeStyle = PAL.locoFrame;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(boxX + 12, boxY);
+        ctx.lineTo(SW_X - 8, boxY);
+        ctx.stroke();
+
+        // Lever box housing
+        ctx.fillStyle = PAL.locoFrame;
+        ctx.fillRect(boxX - 14, boxY - 14, 28, 28);
+        ctx.strokeStyle = locked ? PAL.bufferRed : PAL.white;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(boxX - 14, boxY - 14, 28, 28);
+
+        // Lantern aspect icon (Straight arrow for MAIN, diverging arrow for SIDING)
+        ctx.fillStyle = sim.turnout === 'MAIN' ? PAL.switchMain : PAL.switchSiding;
+        ctx.fillRect(boxX - 10, boxY - 10, 20, 20);
+
+        ctx.strokeStyle = PAL.white;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        if (sim.turnout === 'MAIN') {
+          ctx.moveTo(boxX, boxY + 6);
+          ctx.lineTo(boxX, boxY - 6);
+          ctx.moveTo(boxX - 4, boxY - 2);
+          ctx.lineTo(boxX, boxY - 6);
+          ctx.lineTo(boxX + 4, boxY - 2);
+        } else {
+          ctx.moveTo(boxX - 4, boxY + 6);
+          ctx.lineTo(boxX - 4, boxY);
+          ctx.lineTo(boxX + 5, boxY - 5);
+          ctx.moveTo(boxX + 1, boxY - 6);
+          ctx.lineTo(boxX + 5, boxY - 5);
+          ctx.lineTo(boxX + 4, boxY - 1);
+        }
+        ctx.stroke();
+
+        // Callout label beside switch box
+        ctx.font = '600 11px "IBM Plex Mono", monospace';
+        ctx.fillStyle = PAL.ink;
+        ctx.textAlign = 'right';
+        ctx.fillText('WEICHE', boxX - 20, boxY - 4);
+        ctx.font = '500 10px "IBM Plex Mono", monospace';
+        ctx.fillStyle = sim.turnout === 'MAIN' ? PAL.switchMain : PAL.switchSiding;
+        ctx.fillText(sim.turnout === 'MAIN' ? 'MAIN' : 'SIDING', boxX - 20, boxY + 10);
+
+        ctx.restore();
+      }
+
+      function drawBufferStop(ctx) {
+        const pt = getSidingPoint(L_SIDING);
+        const angle = Math.atan2(pt.ty, pt.tx);
+
+        ctx.save();
+        ctx.translate(pt.x, pt.y);
+        ctx.rotate(angle);
+
+        // Heavy steel A-frame struts anchored onto rails
+        ctx.fillStyle = PAL.bufferFrame;
+        ctx.fillRect(-6, -11, 16, 4);
+        ctx.fillRect(-6, 7, 16, 4);
+        ctx.fillRect(4, -12, 6, 24);
+
+        // Red-and-white warning crossbeam (Prellbock-Bohle)
+        ctx.fillStyle = PAL.bufferRed;
+        ctx.fillRect(-2, -13, 6, 26);
+        ctx.fillStyle = PAL.bufferWhite;
+        ctx.fillRect(-2, -8, 6, 5);
+        ctx.fillRect(-2, 3, 6, 5);
+
+        // Twin circular buffer plates facing oncoming train
+        ctx.fillStyle = PAL.locoFrame;
+        ctx.fillRect(-5, -9, 3, 5);
+        ctx.fillRect(-5, 4, 3, 5);
+
+        // Label
+        ctx.rotate(-angle);
+        ctx.font = '600 11px "IBM Plex Mono", monospace';
+        ctx.fillStyle = PAL.ink;
+        ctx.textAlign = 'left';
+        ctx.fillText('PRELLBOCK', 14, 4);
+
+        ctx.restore();
+      }
+
+      function drawLayoutScenery(ctx) {
+        // Subtle architectural scale grid on the baseboard
+        ctx.save();
+        ctx.strokeStyle = PAL.grid;
+        ctx.lineWidth = 1;
+        for (let x = 50; x < LOGICAL_W; x += 50) {
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, LOGICAL_H);
+          ctx.stroke();
+        }
+        for (let y = 50; y < LOGICAL_H; y += 50) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(LOGICAL_W, y);
+          ctx.stroke();
+        }
+
+        // Freight Loading Shed (Güterschuppen) parallel to the straight section of the siding
+        const midS = L_SIDING_ARC + 105;
+        const shedPt = getSidingPoint(midS);
+        const shedAngle = Math.atan2(shedPt.ty, shedPt.tx);
+        ctx.save();
+        ctx.translate(shedPt.x, shedPt.y);
+        ctx.rotate(shedAngle);
+        // Position shed cleanly below the siding track (inside the circle!)
+        // Platform edge
+        ctx.fillStyle = PAL.ballastEdge;
+        ctx.fillRect(-52, 19, 104, 12);
+        // Building body
+        ctx.fillStyle = PAL.shedWall;
+        ctx.fillRect(-46, 31, 92, 36);
+        ctx.strokeStyle = PAL.railShadow;
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(-46, 31, 92, 36);
+        // Pitched Roof ridge
+        ctx.fillStyle = PAL.shedRoof;
+        ctx.fillRect(-49, 29, 98, 40);
+        ctx.strokeStyle = PAL.sleeper;
+        ctx.beginPath();
+        ctx.moveTo(-49, 49);
+        ctx.lineTo(49, 49);
+        ctx.stroke();
+
+        ctx.fillStyle = PAL.white;
+        ctx.font = '500 9px "IBM Plex Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('FREIGHT DEPOT', 0, 43);
+        ctx.restore();
+
+        // Track Labels & Mileage Markers
+        ctx.font = '500 11px "IBM Plex Mono", monospace';
+        ctx.fillStyle = PAL.muted;
+        ctx.textAlign = 'center';
+        ctx.fillText('MAIN CIRCLE · H0 R=235', CX, CY + R_MAIN + 36);
+        ctx.fillText('ABSTELLGLEIS (SHUNT SIDING)', CX - 20, CY - 155);
+
+        // Center compass/axis crosshair
+        ctx.strokeStyle = PAL.ballastEdge;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(CX - 8, CY);
+        ctx.lineTo(CX + 8, CY);
+        ctx.moveTo(CX, CY - 8);
+        ctx.lineTo(CX, CY + 8);
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      function drawCouplers(ctx, carPosList) {
+        ctx.save();
+        ctx.strokeStyle = PAL.locoFrame;
+        ctx.lineWidth = 3.5;
+        ctx.lineCap = 'round';
+        for (let i = 0; i < carPosList.length - 1; i++) {
+          const lead = carPosList[i];
+          const trail = carPosList[i + 1];
+          const pA = lead.rearHook;
+          const pB = trail.frontHook;
+          ctx.beginPath();
+          ctx.moveTo(pA.x, pA.y);
+          ctx.lineTo(pB.x, pB.y);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawRollingStock(ctx) {
+        const carPositions = [];
+
+        for (let i = 0; i < CARS.length; i++) {
+          const car = CARS[i];
+          const pFront = getConsistPoint(car.frontBogie);
+          const pRear = getConsistPoint(car.rearBogie);
+          const cx = (pFront.x + pRear.x) / 2;
+          const cy = (pFront.y + pRear.y) / 2;
+          const angle = Math.atan2(pFront.y - pRear.y, pFront.x - pRear.x);
+          const ux = Math.cos(angle);
+          const uy = Math.sin(angle);
+
+          carPositions.push({
+            car: car,
+            pFront: pFront,
+            pRear: pRear,
+            cx: cx,
+            cy: cy,
+            angle: angle,
+            frontHook: { x: cx + ux * (car.length / 2), y: cy + uy * (car.length / 2) },
+            rearHook: { x: cx - ux * (car.length / 2), y: cy - uy * (car.length / 2) }
+          });
+        }
+
+        // Draw couplers beneath car bodies
+        drawCouplers(ctx, carPositions);
+
+        // Draw Freight -> Passenger -> Locomotive (reverse order so Loco renders crisp on top)
+        for (let i = carPositions.length - 1; i >= 0; i--) {
+          const cp = carPositions[i];
+          drawBogies(ctx, cp.pFront, cp.pRear, cp.angle);
+          if (cp.car.id === 'loco') {
+            drawLocomotiveV100(ctx, cp);
+          } else if (cp.car.id === 'pass') {
+            drawPassengerCar(ctx, cp);
+          } else {
+            drawFreightCar(ctx, cp);
+          }
+        }
+
+        return carPositions;
+      }
+
+      function drawBogies(ctx, pFront, pRear, angle) {
+        ctx.save();
+        ctx.fillStyle = PAL.locoFrame;
+        [pFront, pRear].forEach(function (bogie) {
+          ctx.save();
+          ctx.translate(bogie.x, bogie.y);
+          ctx.rotate(angle);
+          ctx.fillRect(-8, -9, 16, 18);
+          ctx.restore();
+        });
+        ctx.restore();
+      }
+
+      function drawLocomotiveV100(ctx, cp) {
+        const len = cp.car.length; // 64
+        const wid = cp.car.width;  // 22
+
+        ctx.save();
+        ctx.translate(cp.cx, cp.cy);
+        ctx.rotate(cp.angle);
+
+        // Directional Headlight Beam Cone when moving forward (or paused in forward gear)
+        if (sim.direction === 1) {
+          const grad = ctx.createLinearGradient(len / 2, 0, len / 2 + 78, 0);
+          grad.addColorStop(0, 'rgba(255, 243, 176, 0.55)');
+          grad.addColorStop(1, 'rgba(255, 243, 176, 0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.moveTo(len / 2, -6);
+          ctx.lineTo(len / 2 + 78, -22);
+          ctx.lineTo(len / 2 + 78, 22);
+          ctx.lineTo(len / 2, 6);
+          ctx.closePath();
+          ctx.fill();
+        } else {
+          // Reverse shunting light beam off rear of V100
+          const gradR = ctx.createLinearGradient(-len / 2, 0, -len / 2 - 48, 0);
+          gradR.addColorStop(0, 'rgba(255, 243, 176, 0.45)');
+          gradR.addColorStop(1, 'rgba(255, 243, 176, 0)');
+          ctx.fillStyle = gradR;
+          ctx.beginPath();
+          ctx.moveTo(-len / 2, -5);
+          ctx.lineTo(-len / 2 - 48, -15);
+          ctx.lineTo(-len / 2 - 48, 15);
+          ctx.lineTo(-len / 2, 5);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // Dark chassis & side walkways
+        ctx.fillStyle = PAL.locoFrame;
+        ctx.fillRect(-len / 2, -wid / 2, len, wid);
+
+        // Buffers (front & rear)
+        ctx.fillRect(len / 2, -8, 3, 4);
+        ctx.fillRect(len / 2, 4, 3, 4);
+        ctx.fillRect(-len / 2 - 3, -8, 3, 4);
+        ctx.fillRect(-len / 2 - 3, 4, 3, 4);
+
+        // Crimson-Red DB V100 Hoods (Long front hood + shorter rear hood)
+        ctx.fillStyle = PAL.locoRed;
+        ctx.fillRect(-len / 2 + 2, -wid / 2 + 2, len - 4, wid - 4);
+
+        // Cream/White DB side pinstripe
+        ctx.fillStyle = PAL.locoStripe;
+        ctx.fillRect(-len / 2 + 2, -wid / 2 + 2, len - 4, 1.5);
+        ctx.fillRect(-len / 2 + 2, wid / 2 - 3.5, len - 4, 1.5);
+
+        // Radiator louver grilles on front hood
+        ctx.fillStyle = PAL.locoRedDark;
+        ctx.fillRect(8, -wid / 2 + 4, 18, wid - 8);
+        ctx.fillStyle = PAL.locoFrame;
+        ctx.fillRect(11, -4, 12, 8);
+
+        // Central Raised Driver Cab
+        ctx.fillStyle = PAL.locoRedDark;
+        ctx.fillRect(-13, -wid / 2 + 1, 18, wid - 2);
+        // Cab windows & roof
+        ctx.fillStyle = PAL.locoGlass;
+        ctx.fillRect(-11, -wid / 2 + 3, 14, wid - 6);
+        ctx.fillStyle = PAL.carRoof;
+        ctx.fillRect(-10, -wid / 2 + 4, 12, wid - 8);
+        // Exhaust stack
+        ctx.fillStyle = PAL.locoFrame;
+        ctx.beginPath();
+        ctx.arc(3, 0, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Twin Front Headlights & Rear Tail Lights
+        ctx.fillStyle = sim.direction === 1 ? PAL.headlight : PAL.taillight;
+        ctx.fillRect(len / 2 - 2, -7, 2.5, 3.5);
+        ctx.fillRect(len / 2 - 2, 3.5, 2.5, 3.5);
+
+        ctx.fillStyle = sim.direction === -1 ? PAL.headlight : PAL.taillight;
+        ctx.fillRect(-len / 2 - 0.5, -7, 2.5, 3.5);
+        ctx.fillRect(-len / 2 - 0.5, 3.5, 2.5, 3.5);
+
+        ctx.restore();
+      }
+
+      function drawPassengerCar(ctx, cp) {
+        const len = cp.car.length; // 74
+        const wid = cp.car.width;  // 21
+
+        ctx.save();
+        ctx.translate(cp.cx, cp.cy);
+        ctx.rotate(cp.angle);
+
+        // Underframe
+        ctx.fillStyle = PAL.locoFrame;
+        ctx.fillRect(-len / 2, -wid / 2, len, wid);
+
+        // Cobalt Blue Body
+        ctx.fillStyle = PAL.carBlue;
+        ctx.fillRect(-len / 2 + 1, -wid / 2 + 1, len - 2, wid - 2);
+
+        // Window pane rows along both sides
+        ctx.fillStyle = PAL.headlight;
+        for (let wx = -len / 2 + 7; wx <= len / 2 - 12; wx += 9) {
+          ctx.fillRect(wx, -wid / 2 + 1.5, 6, 2);
+          ctx.fillRect(wx, wid / 2 - 3.5, 6, 2);
+        }
+
+        // Silver/Aluminum Barrel Roof
+        ctx.fillStyle = PAL.carRoof;
+        ctx.fillRect(-len / 2 + 2, -wid / 2 + 4, len - 4, wid - 8);
+        ctx.strokeStyle = PAL.carBlueDark;
+        ctx.lineWidth = 1;
+        ctx.strokeRect(-len / 2 + 2, -wid / 2 + 4, len - 4, wid - 8);
+
+        // Roof ventilators
+        ctx.fillStyle = PAL.railShadow;
+        for (let vx = -22; vx <= 22; vx += 11) {
+          ctx.beginPath();
+          ctx.arc(vx, 0, 1.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.restore();
+      }
+
+      function drawFreightCar(ctx, cp) {
+        const len = cp.car.length; // 62
+        const wid = cp.car.width;  // 21
+
+        ctx.save();
+        ctx.translate(cp.cx, cp.cy);
+        ctx.rotate(cp.angle);
+
+        // Underframe & buffers
+        ctx.fillStyle = PAL.locoFrame;
+        ctx.fillRect(-len / 2, -wid / 2, len, wid);
+
+        // Oxide Green Boxcar Body
+        ctx.fillStyle = PAL.carGreen;
+        ctx.fillRect(-len / 2 + 1, -wid / 2 + 1, len - 2, wid - 2);
+
+        // Roof plank ribs
+        ctx.fillStyle = PAL.carGreenDark;
+        ctx.fillRect(-len / 2 + 2, -wid / 2 + 3, len - 4, wid - 6);
+
+        ctx.strokeStyle = PAL.carRoof;
+        ctx.lineWidth = 1;
+        for (let rx = -len / 2 + 7; rx <= len / 2 - 7; rx += 8) {
+          ctx.beginPath();
+          ctx.moveTo(rx, -wid / 2 + 3);
+          ctx.lineTo(rx, wid / 2 - 3);
+          ctx.stroke();
+        }
+
+        // Central sliding cargo door indicators
+        ctx.fillStyle = PAL.locoStripe;
+        ctx.fillRect(-7, -wid / 2 + 1, 14, 1.5);
+        ctx.fillRect(-7, wid / 2 - 2.5, 14, 1.5);
+
+        // Red tail marker lamp on rear freight car
+        ctx.fillStyle = PAL.taillight;
+        ctx.fillRect(-len / 2, -6, 2, 3);
+        ctx.fillRect(-len / 2, 3, 2, 3);
+
+        ctx.restore();
+      }
+
+      function renderCanvas() {
+        const canvas = document.getElementById('railCanvas');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+
+        // Maintain crisp HiDPI resolution matched to container
+        const rect = canvas.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const targetW = Math.max(300, Math.round(rect.width * dpr));
+        const targetH = Math.max(200, Math.round(rect.height * dpr));
+        if (canvas.width !== targetW || canvas.height !== targetH) {
+          canvas.width = targetW;
+          canvas.height = targetH;
+        }
+
+        ctx.save();
+        ctx.scale(canvas.width / LOGICAL_W, canvas.height / LOGICAL_H);
+
+        // Clear baseboard
+        ctx.fillStyle = PAL.board;
+        ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+
+        drawLayoutScenery(ctx);
+        drawTrackBallastAndSleepers(ctx);
+        drawSteelRails(ctx);
+        drawTurnoutMechanism(ctx);
+        drawBufferStop(ctx);
+        const carPositions = drawRollingStock(ctx);
+
+        ctx.restore();
+
+        // Update live consist table coordinates
+        updateConsistTable(carPositions);
+      }
+
+      // =========================================================================
+      // 9. TELEMETRY & UI SYNCHRONIZATION
+      // =========================================================================
+      function updateConsistTable(carPositions) {
+        for (let i = 0; i < carPositions.length; i++) {
+          const cp = carPositions[i];
+          const trackEl = document.getElementById('unit' + i + 'Track');
+          const coordEl = document.getElementById('unit' + i + 'Coords');
+          if (trackEl) {
+            trackEl.textContent = cp.pFront.branch;
+          }
+          if (coordEl) {
+            coordEl.textContent = `${Math.round(cp.cx)}, ${Math.round(cp.cy)}`;
+          }
+        }
+      }
+
+      function updateStatusBanner(stateKey, msg, code) {
+        const strip = document.getElementById('statusStrip');
+        const txt = document.getElementById('statusMessage');
+        const cEl = document.getElementById('statusCode');
+        if (strip) strip.setAttribute('data-state', stateKey);
+        if (txt) txt.textContent = msg;
+        if (cEl) cEl.textContent = code;
+      }
+
+      function updateUI() {
+        const locked = isTrainOnSwitchZone();
+
+        // Buttons
+        const lblStart = document.getElementById('lblStartPause');
+        const iconPlay = document.getElementById('iconPlayPause');
+        if (lblStart) lblStart.textContent = sim.running ? `Pause Simulation` : `Start Simulation`;
+        if (iconPlay) {
+          iconPlay.innerHTML = sim.running
+            ? '<rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect>'
+            : '<polygon points="6 4 20 12 6 20 6 4"></polygon>';
+        }
+
+        const btnTurnout = document.getElementById('btnTurnout');
+        const lblTurnout = document.getElementById('lblTurnout');
+        if (btnTurnout) {
+          btnTurnout.disabled = locked;
+          btnTurnout.classList.toggle('btn-active-siding', sim.turnout === 'SIDING');
+          btnTurnout.classList.toggle('btn-secondary', sim.turnout === 'MAIN');
+        }
+        if (lblTurnout) {
+          lblTurnout.textContent = locked
+            ? `Turnout: Locked (Occupied)`
+            : `Turnout: ${sim.turnout === 'MAIN' ? 'Main Circle' : 'Shunt Siding'}`;
+        }
+
+        const lblReverse = document.getElementById('lblReverse');
+        if (lblReverse) {
+          lblReverse.textContent = sim.direction === 1 ? `Direction: Forward (CW)` : `Direction: Reverse (CCW)`;
+        }
+
+        // Speed slider & readout
+        const slider = document.getElementById('speedSlider');
+        const readout = document.getElementById('speedReadout');
+        if (slider && Number(slider.value) !== sim.speedKmh) {
+          slider.value = String(sim.speedKmh);
+        }
+        if (readout) {
+          const factor = (sim.speedKmh / 40).toFixed(1);
+          readout.textContent = `${sim.speedKmh} km/h (${factor}x)`;
+        }
+
+        // Clock
+        const clockEl = document.getElementById('simClockLabel');
+        if (clockEl) {
+          const m = Math.floor(sim.elapsedSec / 60);
+          const s = Math.floor(sim.elapsedSec % 60);
+          clockEl.textContent = `T+ ${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        }
+
+        // KPI Tiles
+        const kpiTrackPos = document.getElementById('kpiTrackPos');
+        const kpiTrackSub = document.getElementById('kpiTrackSub');
+        if (kpiTrackPos && kpiTrackSub) {
+          if (sim.onSiding) {
+            kpiTrackPos.textContent = `Siding · ${Math.round(sim.sSiding)} / ${Math.round(BUFFER_STOP_S)} px`;
+            kpiTrackSub.textContent = sim.sSiding < TRAIN_SPAN
+              ? `Consist straddling turnout into Abstellgleis`
+              : `Entire consist clear inside Abstellgleis`;
+          } else {
+            const deg = ((sim.sMain / L_MAIN) * 360).toFixed(1);
+            kpiTrackPos.textContent = `Main Circle · ${deg}°`;
+            kpiTrackSub.textContent = locked ? `Train passing turnout switch zone` : `Clear of turnout switch zone`;
+          }
+        }
+
+        const kpiTurnout = document.getElementById('kpiTurnout');
+        const kpiTurnoutSub = document.getElementById('kpiTurnoutSub');
+        if (kpiTurnout && kpiTurnoutSub) {
+          kpiTurnout.textContent = sim.turnout;
+          kpiTurnoutSub.textContent = locked
+            ? `Interlocked (train on frog)`
+            : sim.turnout === 'MAIN'
+              ? `Straight through-route`
+              : `Diverting to Abstellgleis`;
+        }
+
+        const kpiDir = document.getElementById('kpiDirection');
+        const kpiSpeedSub = document.getElementById('kpiSpeedSub');
+        if (kpiDir && kpiSpeedSub) {
+          kpiDir.textContent = sim.direction === 1 ? `CW (+1)` : `CCW (-1)`;
+          kpiSpeedSub.textContent = `${sim.speedKmh} km/h · ${sim.direction === 1 ? 'V100 leading' : 'Freight leading'}`;
+        }
+
+        const kpiBuf = document.getElementById('kpiBufferDist');
+        const kpiBufSub = document.getElementById('kpiBufferSub');
+        if (kpiBuf && kpiBufSub) {
+          if (sim.onSiding) {
+            const remPx = Math.max(0, BUFFER_STOP_S - sim.sSiding);
+            const remCm = (remPx * 0.365).toFixed(1);
+            kpiBuf.textContent = `${remCm} cm`;
+            kpiBufSub.textContent = remPx < 2 ? `At Prellbock bumper` : `${Math.round(remPx)} px to Prellbock`;
+          } else {
+            kpiBuf.textContent = `—`;
+            kpiBufSub.textContent = `Active when on shunt siding`;
+          }
+        }
+
+        const kpiCounters = document.getElementById('kpiCounters');
+        const kpiOdo = document.getElementById('kpiOdometer');
+        if (kpiCounters && kpiOdo) {
+          kpiCounters.textContent = `${sim.laps} / ${sim.shunts}`;
+          kpiOdo.textContent = `${sim.totalMeters.toFixed(1)} m scale distance`;
+        }
+
+        // Status strip
+        if (sim.hitBuffer) {
+          updateStatusBanner('buffer', `Consist stopped at Buffer Stop (Prellbock). Engage Reverse Direction to exit.`, `BUFFER STOP`);
+        } else if (sim.switchBlocked) {
+          updateStatusBanner('siding', `Switch set to MAIN — toggle Turnout to SIDING before backing out.`, `SWITCH GUARD`);
+        } else if (sim.running && sim.onSiding) {
+          updateStatusBanner('siding', `Shunting on Abstellgleis (${sim.direction === 1 ? 'approaching Prellbock' : 'backing toward Main Circle'}).`, `SHUNTING`);
+        } else if (sim.running) {
+          updateStatusBanner('running', `Running on Main Circle (${sim.direction === 1 ? 'Clockwise' : 'Counter-Clockwise'}). Turnout set to ${sim.turnout}.`, `RUNNING`);
+        } else {
+          updateStatusBanner('paused', `Simulation paused on ${sim.onSiding ? 'Shunt Siding' : 'Main Circle'}. Press Start to resume.`, `PAUSED`);
+        }
+      }
+
+      // =========================================================================
+      // 10. INTERACTIVE CANVAS CLICK + KEYBOARD SHORTCUTS
+      // =========================================================================
+      function handleCanvasClick(evt) {
+        const canvas = document.getElementById('railCanvas');
+        if (!canvas) return;
+        const rect = canvas.getBoundingClientRect();
+        const lx = ((evt.clientX - rect.left) / rect.width) * LOGICAL_W;
+        const ly = ((evt.clientY - rect.top) / rect.height) * LOGICAL_H;
+
+        // Generous clickable hit radius around turnout throat and lever box (173, 305) .. (230, 305)
+        const distToThroat = Math.hypot(lx - SW_X, ly - SW_Y);
+        const distToLever = Math.hypot(lx - (SW_X - 42), ly - SW_Y);
+        if (distToThroat <= 48 || distToLever <= 38) {
+          toggleTurnout();
+        }
+      }
+
+      function handleKeyDown(evt) {
+        if (evt.target && (evt.target.tagName === 'INPUT' || evt.target.tagName === 'TEXTAREA')) {
+          return;
+        }
+        if (evt.code === 'Space') {
+          evt.preventDefault();
+          toggleStartPause();
+        } else if (evt.key === 't' || evt.key === 'T') {
+          toggleTurnout();
+        } else if (evt.key === 'r' || evt.key === 'R') {
+          reverseDirection();
+        }
+      }
+
+      // =========================================================================
+      // 11. SINGLE ANIMATION LOOP & BOOTSTRAP
+      // =========================================================================
+      function animationTick(timestamp) {
+        if (lastFrameTs === null) {
+          lastFrameTs = timestamp;
+        }
+        const dt = Math.min((timestamp - lastFrameTs) / 1000, 0.05);
+        lastFrameTs = timestamp;
+
+        const wasRunning = sim.running;
+        stepSimulation(dt);
+
+        if (sim.running || wasRunning || Math.abs(switchBladeBlend - (sim.turnout === 'SIDING' ? 1 : 0)) > 0.001) {
+          updateUI();
+        }
+        renderCanvas();
+
+        animId = requestAnimationFrame(animationTick);
+      }
+
+      // Expose hoisted handlers to window for inline attributes
+      window.toggleStartPause = toggleStartPause;
+      window.toggleTurnout = toggleTurnout;
+      window.reverseDirection = reverseDirection;
+      window.resetSimulation = resetSimulation;
+      window.onSpeedInput = onSpeedInput;
+      window.setSpeedPreset = setSpeedPreset;
+
+      async function init() {
+        generateBallastSpecks();
+        await loadInitialState();
+
+        if (logEntries.length === 0) {
+          addDispatchLog(`Layout initialized. DB V100 consist ready on Main Circle.`);
+        }
+
+        const canvas = document.getElementById('railCanvas');
+        if (canvas) {
+          canvas.addEventListener('click', handleCanvasClick);
+        }
+        window.addEventListener('keydown', handleKeyDown);
+        window.addEventListener('resize', renderCanvas);
+
+        updateUI();
+        renderCanvas();
+
+        if (animId !== null) {
+          cancelAnimationFrame(animId);
+        }
+        animId = requestAnimationFrame(animationTick);
+
+        if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === 'function') {
+          window.notebookAppApi.notifyAppReady();
+        }
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>
