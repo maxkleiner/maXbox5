@@ -135,4 +135,5 @@ https://hybrid-analysis.com/sample/39ecf837ed96b8df53b37223fee64e0d9544563c33e1c
 <div style="margin-bottom:5px"><strong><a href="https://www.slideshare.net/slideshow/advanced-geo-intelligence-integrating-maps-apis-and-ai-for-enhanced-geospatial-analysis/288228122" 
 title="advanced-geo-intelligence-integrating-maps-apis-and-ai-for-enhanced-geospatial-analysis" target="_blank">advanced-geo-intelligence-integrating-maps-apis-and-ai-for-enhanced-geospatial-analysis</a></strong>from <strong><a href="https://www.slideshare.net/MaxKleiner3" target="_blank">MaxKleiner3</a></strong></div>
 
+<img width="2720" height="1530" alt="210_Beginner_Scripting_Roadmap_Guide" src="https://github.com/user-attachments/assets/bc420eff-3324-40ee-896a-5f175b4f6002" />
 
