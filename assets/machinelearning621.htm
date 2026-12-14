@@ -1,0 +1,2448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="dashboard">
+  <meta name="design-style" content="aurora">
+  <title>Open-Meteo Weather Station — Telemetry &amp; Reverse Geocoding Explorer</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
+
+  <style>
+    :root {
+      color-scheme: dark;
+
+      /* Aurora Surfaces */
+      --background: #0c1214;
+      --surface-container-low: #111a1e;
+      --surface-container: #152024;
+      --surface-container-high: #1c2a30;
+
+      /* Text */
+      --on-surface: #edf3f5;
+      --on-surface-variant: #94a8b0;
+
+      /* Borders */
+      --outline: #38515c;
+      --outline-variant: #213138;
+
+      /* Accents */
+      --primary: #63c7d6;
+      --on-primary: #081214;
+      --primary-container: #163840;
+      --on-primary-container: #c7f0f7;
+      --secondary: #5d7882;
+      --tertiary: #87d69b;
+      --error: #f27474;
+      --on-error: #1a0606;
+
+      /* Data Series */
+      --data-1: #63c7d6;
+      --data-2: #87d69b;
+      --data-3: #e8b954;
+      --data-4: #f08c70;
+      --data-context: #415861;
+
+      /* Semantic */
+      --positive: #87d69b;
+      --warning: #e8b954;
+      --focus: #63c7d6;
+
+      /* Typography */
+      --font-headline: 'Instrument Sans', sans-serif;
+      --font-body: 'Plus Jakarta Sans', sans-serif;
+      --font-label: 'Geist Mono', monospace;
+
+      /* Dashboard / Tool Type Scale */
+      --display-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem);
+      --headline-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Radii & Effects */
+      --rounded: 0.5rem;
+      --rounded-lg: 0.75rem;
+      --rounded-full: 9999px;
+      --hairline: 1px solid var(--outline-variant);
+      --hairline-strong: 1px solid var(--outline);
+      --panel-gradient: linear-gradient(180deg, #162226 0%, #111a1e 100%);
+      --heading-tracking: -0.025em;
+      --label-tracking: 0.06em;
+      --sage-tint: color-mix(in srgb, var(--tertiary) 13%, transparent);
+      --cyan-tint: color-mix(in srgb, var(--primary) 13%, transparent);
+      --amber-tint: color-mix(in srgb, var(--data-3) 14%, transparent);
+      --error-tint: color-mix(in srgb, var(--error) 14%, transparent);
+
+      /* Spacing Scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base Reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-lg);
+      padding: var(--space-lg);
+      max-width: 1240px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Header */
+    .station-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-md);
+      padding-bottom: var(--space-md);
+      border-bottom: var(--hairline);
+    }
+    .header-copy {
+      max-width: 65ch;
+    }
+    .title {
+      margin: 0 0 var(--space-xs) 0;
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 600;
+      letter-spacing: var(--heading-tracking);
+      line-height: 1.1;
+      color: var(--on-surface);
+    }
+    .subtitle {
+      margin: 0;
+      font-size: var(--body-size);
+      color: var(--on-surface-variant);
+      line-height: 1.55;
+    }
+    .header-meta {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    /* Unit Segmented Toggle */
+    .segmented-group {
+      display: inline-flex;
+      background: var(--surface-container-low);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-xs);
+      gap: var(--space-xs);
+    }
+    .seg-btn {
+      min-height: 36px;
+      padding: var(--space-xs) var(--space-sm);
+      border: none;
+      border-radius: calc(var(--rounded) - 2px);
+      background: transparent;
+      color: var(--on-surface-variant);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+    .seg-btn:hover {
+      color: var(--on-surface);
+      background: var(--surface-container-high);
+    }
+    .seg-btn.active {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    /* Panels */
+    .panel {
+      background: var(--panel-gradient);
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+    }
+    .panel-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-md);
+    }
+    .panel-title {
+      margin: 0;
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 600;
+      letter-spacing: var(--heading-tracking);
+      line-height: 1.2;
+      color: var(--on-surface);
+    }
+    .data-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+    }
+
+    /* Control Deck */
+    .control-row {
+      display: grid;
+      grid-template-columns: minmax(190px, 1.4fr) repeat(2, minmax(110px, 0.85fr)) minmax(145px, 0.95fr) auto;
+      gap: var(--space-md);
+      align-items: end;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .field label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+    }
+    .field input,
+    .field select {
+      height: 44px;
+      padding: 0 var(--space-md);
+      background: var(--background);
+      border: var(--hairline-strong);
+      border-radius: var(--rounded);
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-size: 0.875rem;
+      font-variant-numeric: tabular-nums;
+      transition: background-color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+    }
+    .field select {
+      padding-right: var(--space-xl);
+      cursor: pointer;
+    }
+    .field input:hover,
+    .field select:hover {
+      background: var(--surface-container-low);
+    }
+    .field input:focus,
+    .field select:focus {
+      outline: none;
+      box-shadow: 0 0 0 2px var(--primary);
+    }
+
+    .action-cluster {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-xs);
+      min-height: 44px;
+      padding: 0 var(--space-md);
+      border-radius: var(--rounded);
+      font-family: var(--font-headline);
+      font-size: 0.9375rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      transition: background-color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out), opacity var(--dur-micro) var(--ease-out);
+      white-space: nowrap;
+    }
+    .btn:active {
+      transform: translateY(1px);
+    }
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--on-primary-container);
+    }
+    .btn-secondary {
+      background: transparent;
+      color: var(--on-surface);
+      border: var(--hairline-strong);
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--surface-container-high);
+    }
+    .btn-compact {
+      min-height: 36px;
+      padding: 0 var(--space-sm);
+      font-size: var(--label-size);
+      font-family: var(--font-label);
+    }
+
+    .inline-feedback {
+      margin-top: var(--space-sm);
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      display: none;
+    }
+    .inline-feedback.is-error {
+      display: block;
+      background: var(--error-tint);
+      color: var(--error);
+      border: 1px solid var(--error);
+    }
+    .inline-feedback.is-info {
+      display: block;
+      background: var(--cyan-tint);
+      color: var(--on-primary-container);
+      border: 1px solid var(--primary);
+    }
+
+    /* City Quick-Preset Ribbon */
+    .preset-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+      margin-top: var(--space-md);
+      padding-top: var(--space-md);
+      border-top: var(--hairline);
+      align-items: center;
+    }
+    .preset-chip {
+      min-height: 32px;
+      padding: var(--space-xs) var(--space-sm);
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      color: var(--on-surface-variant);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+    }
+    .preset-chip:hover {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+    .preset-chip.active {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      box-shadow: inset 0 0 0 1px var(--primary);
+    }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .kpi-card {
+      background: var(--panel-gradient);
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      transition: opacity var(--dur-short) var(--ease-out);
+    }
+    .kpi-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .kpi-value {
+      font-family: var(--font-headline);
+      font-size: clamp(1.65rem, 1.35rem + 1vw, 2.125rem);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: var(--heading-tracking);
+      line-height: 1.1;
+      color: var(--on-surface);
+    }
+    .kpi-value.accent-cyan { color: var(--data-1); }
+    .kpi-value.accent-sage { color: var(--data-2); }
+    .kpi-value.accent-amber { color: var(--data-3); }
+    .kpi-value.compact {
+      font-size: clamp(1.125rem, 1rem + 0.5vw, 1.375rem);
+      line-height: 1.25;
+    }
+    .kpi-sub {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      font-variant-numeric: tabular-nums;
+    }
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      background: var(--sage-tint);
+      color: var(--tertiary);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      padding: 2px var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      white-space: nowrap;
+    }
+    .status-chip.amber {
+      background: var(--amber-tint);
+      color: var(--data-3);
+    }
+    .status-chip.cyan {
+      background: var(--cyan-tint);
+      color: var(--primary);
+    }
+
+    /* Two-column Analytical Workspace */
+    .split-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: stretch;
+    }
+    .split-grid-equal {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      gap: var(--space-lg);
+      align-items: stretch;
+    }
+
+    /* Vector Map */
+    .map-shell {
+      position: relative;
+      border-radius: var(--rounded);
+      overflow: hidden;
+      border: var(--hairline);
+      background: var(--background);
+    }
+    #station-map {
+      width: 100%;
+      height: 360px;
+      min-height: 360px;
+      background: var(--background);
+    }
+    .leaflet-container {
+      background: var(--background);
+      font-family: var(--font-body);
+    }
+    .leaflet-popup-content-wrapper,
+    .leaflet-popup-tip {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+      border: var(--hairline-strong);
+      box-shadow: none;
+    }
+    .leaflet-popup-content {
+      margin: var(--space-sm) var(--space-md);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      line-height: 1.45;
+    }
+    .leaflet-control-attribution {
+      background: var(--surface-container-low) !important;
+      color: var(--on-surface-variant) !important;
+      font-family: var(--font-label);
+      font-size: 0.6875rem;
+    }
+
+    /* Nominatim Well */
+    .nominatim-well {
+      margin-top: var(--space-md);
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .nom-address-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr));
+      gap: var(--space-sm);
+      padding-top: var(--space-xs);
+      border-top: var(--hairline);
+    }
+    .nom-kv-key {
+      display: block;
+      font-family: var(--font-label);
+      font-size: 0.6875rem;
+      text-transform: uppercase;
+      letter-spacing: var(--label-tracking);
+      color: var(--on-surface-variant);
+    }
+    .nom-kv-val {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface);
+      word-break: break-word;
+    }
+
+    /* Chart Panel */
+    .chart-wrap {
+      position: relative;
+      width: 100%;
+      height: 320px;
+      min-height: 320px;
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+    }
+    .chart-summary-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-sm);
+      margin-top: var(--space-md);
+    }
+    .mini-stat {
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+    }
+    .mini-stat-val {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--on-surface);
+    }
+
+    /* Meteo Output Log */
+    .log-well {
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      min-height: 380px;
+      max-height: 460px;
+      overflow: auto;
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      line-height: 1.55;
+      color: var(--on-surface);
+      white-space: pre-wrap;
+      word-break: break-word;
+      margin: 0;
+    }
+    .log-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-sm);
+    }
+
+    /* WMO Decoder Table */
+    .wmo-filter-row {
+      display: flex;
+      gap: var(--space-sm);
+      align-items: center;
+      margin-bottom: var(--space-sm);
+    }
+    .wmo-search {
+      width: 100%;
+      height: 40px;
+      padding: 0 var(--space-md);
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface);
+    }
+    .wmo-table-wrap {
+      max-height: 410px;
+      overflow: auto;
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      background: var(--background);
+    }
+    .wmo-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: var(--label-size);
+    }
+    .wmo-table th {
+      position: sticky;
+      top: 0;
+      background: var(--surface-container);
+      color: var(--on-surface-variant);
+      font-family: var(--font-label);
+      font-size: 0.6875rem;
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      text-align: left;
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--hairline-strong);
+      z-index: 1;
+    }
+    .wmo-table td {
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--hairline);
+      vertical-align: middle;
+    }
+    .wmo-table tbody tr {
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .wmo-table tbody tr:hover {
+      background: var(--surface-container-low);
+    }
+    .wmo-table tbody tr.is-active {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .mono-cell {
+      font-family: var(--font-label);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Footer */
+    .station-footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      padding-top: var(--space-md);
+      border-top: var(--hairline);
+      color: var(--on-surface-variant);
+      font-size: var(--label-size);
+      font-family: var(--font-label);
+    }
+
+    /* Container Query Adaptation */
+    .panel-container { container-type: inline-size; }
+    @container (max-width: 560px) {
+      .chart-summary-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Mobile Breakpoint */
+    @media (max-width: 960px) {
+      .control-row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .action-cluster {
+        grid-column: 1 / -1;
+      }
+      .split-grid,
+      .split-grid-equal {
+        grid-template-columns: 1fr;
+      }
+    }
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md);
+        gap: var(--space-md);
+      }
+      .control-row {
+        grid-template-columns: 1fr;
+      }
+      .panel {
+        padding: var(--space-md);
+      }
+      #station-map {
+        height: 300px;
+        min-height: 300px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+    <header class="station-header">
+      <div class="header-copy">
+        <h1 class="title">Open-Meteo Weather Station maXboxJS</h1>
+        <p class="subtitle">
+          Interactive meteorological telemetry, WMO weather code decoding, and Nominatim reverse geocoding modeled on the Open-Meteo REST specification for 15 global cities and custom coordinates.
+        </p>
+      </div>
+      <div class="header-meta">
+        <div class="segmented-group" role="group" aria-label="Temperature scale">
+          <button type="button" id="unit-c-btn" class="seg-btn active" onclick="setTempUnit('C')">°C / km/h</button>
+          <button type="button" id="unit-f-btn" class="seg-btn" onclick="setTempUnit('F')">°F / mph</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Station Coordinate & Query Deck -->
+    <section class="panel" aria-label="Station controls">
+      <div class="control-row">
+        <div class="field">
+          <label for="city-select">City Preset</label>
+          <select id="city-select" onchange="onCityPresetChange(this.value)">
+            <!-- Populated via JS -->
+          </select>
+        </div>
+        <div class="field">
+          <label for="input-lat">Latitude (°)</label>
+          <input type="number" id="input-lat" step="0.0001" min="-90" max="90" value="46.9480" oninput="onCoordInputChanged()">
+        </div>
+        <div class="field">
+          <label for="input-lon">Longitude (°)</label>
+          <input type="number" id="input-lon" step="0.0001" min="-180" max="180" value="7.4500" oninput="onCoordInputChanged()">
+        </div>
+        <div class="field">
+          <label for="input-date">Observation Date</label>
+          <input type="date" id="input-date" value="2026-12-14" onchange="executeFetchWeather()">
+        </div>
+        <div class="action-cluster">
+          <button type="button" id="btn-fetch" class="btn btn-primary" onclick="executeFetchWeather()">
+            <i data-lucide="radar" aria-hidden="true" style="width:16px;height:16px;"></i>
+            Fetch Weather Data
+          </button>
+          <button type="button" id="btn-clear" class="btn btn-secondary" onclick="clearMeteoLog()">Clear</button>
+          <button type="button" id="btn-save" class="btn btn-secondary" onclick="saveMeteoReport()">
+            <i data-lucide="download" aria-hidden="true" style="width:16px;height:16px;"></i>
+            Save Report
+          </button>
+        </div>
+      </div>
+
+      <div id="form-feedback" class="inline-feedback" role="status" aria-live="polite"></div>
+
+      <div class="preset-strip" id="preset-strip" aria-label="Quick city presets">
+        <span class="data-label" style="margin-right: var(--space-xs);">Stations:</span>
+        <!-- Populated via JS -->
+      </div>
+    </section>
+
+    <!-- Primary Telemetry KPI Row -->
+    <section class="kpi-grid" aria-label="Current weather metrics">
+      <article class="kpi-card">
+        <div class="kpi-top">
+          <span class="data-label">Ambient Temperature</span>
+          <span id="kpi-temp-badge" class="status-chip cyan">2m Surface</span>
+        </div>
+        <div id="kpi-temp" class="kpi-value accent-cyan">-- °C</div>
+        <div id="kpi-temp-sub" class="kpi-sub">24h range: --</div>
+      </article>
+
+      <article class="kpi-card">
+        <div class="kpi-top">
+          <span class="data-label">Wind Speed (10m)</span>
+          <span id="kpi-wind-badge" class="status-chip">Beaufort --</span>
+        </div>
+        <div id="kpi-wind" class="kpi-value accent-sage">-- km/h</div>
+        <div id="kpi-wind-sub" class="kpi-sub">Peak gust: --</div>
+      </article>
+
+      <article class="kpi-card">
+        <div class="kpi-top">
+          <span class="data-label">WMO Condition</span>
+          <span id="kpi-wmo-badge" class="status-chip amber">Code --</span>
+        </div>
+        <div id="kpi-condition" class="kpi-value accent-amber compact">--</div>
+        <div id="kpi-wmo-utf16" class="kpi-sub">Pascal UTF-16: --</div>
+      </article>
+
+      <article class="kpi-card">
+        <div class="kpi-top">
+          <span class="data-label">Resolved Location</span>
+          <span id="kpi-elev-badge" class="status-chip cyan">Elev -- m</span>
+        </div>
+        <div id="kpi-location" class="kpi-value compact">--</div>
+        <div id="kpi-timestamp" class="kpi-sub">Timestamp: --</div>
+      </article>
+    </section>
+
+    <!-- Interactive Vector Map & Hourly Telemetry Chart -->
+    <section class="split-grid">
+      <div class="panel panel-container">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">Global Station Network &amp; Reverse Geocoding</h2>
+            <span class="data-label">Click any station pin or click the globe to sample custom coordinates</span>
+          </div>
+          <span id="map-coord-readout" class="status-chip cyan">46.9480°, 7.4500°</span>
+        </div>
+
+        <div class="map-shell">
+          <div id="station-map" aria-label="Interactive global vector map of weather stations"></div>
+        </div>
+
+        <div class="nominatim-well" aria-label="Nominatim reverse geocoding details">
+          <div class="kpi-top">
+            <span class="data-label">Nominatim Reverse Geocode (nominatim.openstreetmap.org/reverse)</span>
+            <span id="nom-place-id" class="data-label">place_id: --</span>
+          </div>
+          <div id="nom-display-name" class="nom-kv-val">--</div>
+          <div class="nom-address-grid" id="nom-address-grid">
+            <!-- Populated via JS -->
+          </div>
+        </div>
+      </div>
+
+      <div class="panel panel-container">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">24-Hour Hourly Forecast Profile</h2>
+            <span class="data-label">temperature_2m · relative_humidity_2m · wind_speed_10m</span>
+          </div>
+          <div class="segmented-group" role="group" aria-label="Chart metric filter">
+            <button type="button" id="chart-btn-all" class="seg-btn active" onclick="setChartMode('all')">Combined</button>
+            <button type="button" id="chart-btn-temp" class="seg-btn" onclick="setChartMode('temp')">Temp</button>
+            <button type="button" id="chart-btn-humidity" class="seg-btn" onclick="setChartMode('humidity')">Humidity</button>
+            <button type="button" id="chart-btn-wind" class="seg-btn" onclick="setChartMode('wind')">Wind</button>
+          </div>
+        </div>
+
+        <div class="chart-wrap">
+          <canvas id="hourly-chart" aria-label="24-hour temperature, humidity, and wind speed chart"></canvas>
+        </div>
+
+        <div class="chart-summary-row">
+          <div class="mini-stat">
+            <span class="data-label">Mean Humidity</span>
+            <div id="stat-humidity" class="mini-stat-val">--%</div>
+          </div>
+          <div class="mini-stat">
+            <span class="data-label">Diurnal Swing</span>
+            <div id="stat-swing" class="mini-stat-val">--</div>
+          </div>
+          <div class="mini-stat">
+            <span class="data-label">Endpoint Schema</span>
+            <div id="stat-schema" class="mini-stat-val" style="font-size: var(--label-size); font-family: var(--font-label);">current_weather=true</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Formatted Meteo Output Log & WMO Code Table -->
+    <section class="split-grid-equal">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">Formatted Meteo Output Log</h2>
+            <span class="data-label">Open-Meteo REST Client &amp; Raw JSON Payload Inspector</span>
+          </div>
+          <div class="action-cluster">
+            <div class="segmented-group" role="group" aria-label="Log display view">
+              <button type="button" id="log-tab-report" class="seg-btn active" onclick="setLogView('report')">Report Log</button>
+              <button type="button" id="log-tab-meteo" class="seg-btn" onclick="setLogView('meteo')">Open-Meteo JSON</button>
+              <button type="button" id="log-tab-nominatim" class="seg-btn" onclick="setLogView('nominatim')">Nominatim JSON</button>
+            </div>
+            <button type="button" id="btn-copy-log" class="btn btn-secondary btn-compact" onclick="copyMeteoLog()">Copy</button>
+          </div>
+        </div>
+
+        <pre id="meteo-log" class="log-well" aria-live="polite"></pre>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">WMO Weather Code Decoder</h2>
+            <span class="data-label">Emoji &amp; maXbox Pascal UTF-16 Hex Literals</span>
+          </div>
+          <span id="wmo-count-badge" class="status-chip cyan">21 Codes</span>
+        </div>
+
+        <div class="wmo-filter-row">
+          <label for="wmo-search-input" class="data-label" style="white-space:nowrap;">Filter:</label>
+          <input type="text" id="wmo-search-input" class="wmo-search" placeholder="Search code (e.g. 95) or condition (e.g. Snow)…" oninput="filterWmoTable(this.value)">
+        </div>
+
+        <div class="wmo-table-wrap">
+          <table class="wmo-table">
+            <thead>
+              <tr>
+                <th>Code</th>
+                <th>Condition</th>
+                <th>Pascal UTF-16</th>
+              </tr>
+            </thead>
+            <tbody id="wmo-table-body">
+              <!-- Populated via JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <footer class="station-footer">
+      <span>Data specification: api.open-meteo.com/v1/forecast &amp; nominatim.openstreetmap.org/reverse · Vector geometry: Natural Earth 50m (public domain)</span>
+      <span>Sandbox Station Engine: local deterministic atmospheric &amp; geocoding model aligned to Open-Meteo JSON schemas</span>
+    </footer>
+  </main>
+
+  <api-shim></api-shim>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. REFERENCE DATASETS (15 CITIES + 21 WMO DECODER ENTRIES)
+      // =========================================================================
+      const CITIES = [
+        {
+          id: `bern`,
+          name: `Bern`,
+          country: `Switzerland`,
+          lat: 46.9480,
+          lon: 7.4500,
+          elev: 542,
+          baseTempDec: 2.4,
+          baseWind: 11.8,
+          baseHumidity: 79,
+          baseWmo: 2,
+          nominatim: {
+            place_id: 2593452,
+            lat: `46.9480`,
+            lon: `7.4500`,
+            display_name: `Bern, Verwaltungskreis Bern-Mittelland, Espace Mittelland, Bern, Schweiz`,
+            address: {
+              city: `Bern`,
+              county: `Verwaltungskreis Bern-Mittelland`,
+              state: `Bern`,
+              country: `Schweiz`,
+              country_code: `ch`
+            }
+          }
+        },
+        {
+          id: `zurich`,
+          name: `Zurich`,
+          country: `Switzerland`,
+          lat: 47.3769,
+          lon: 8.5417,
+          elev: 408,
+          baseTempDec: 3.1,
+          baseWind: 14.2,
+          baseHumidity: 81,
+          baseWmo: 3,
+          nominatim: {
+            place_id: 2610841,
+            lat: `47.3769`,
+            lon: `8.5417`,
+            display_name: `Zürich, Bezirk Zürich, Zürich, Schweiz`,
+            address: {
+              city: `Zürich`,
+              county: `Bezirk Zürich`,
+              state: `Zürich`,
+              country: `Schweiz`,
+              country_code: `ch`
+            }
+          }
+        },
+        {
+          id: `berlin`,
+          name: `Berlin`,
+          country: `Germany`,
+          lat: 52.5200,
+          lon: 13.4050,
+          elev: 34,
+          baseTempDec: 1.8,
+          baseWind: 16.4,
+          baseHumidity: 86,
+          baseWmo: 45,
+          nominatim: {
+            place_id: 2401091,
+            lat: `52.5200`,
+            lon: `13.4050`,
+            display_name: `Berlin, Deutschland`,
+            address: {
+              city: `Berlin`,
+              county: `Berlin`,
+              state: `Berlin`,
+              country: `Deutschland`,
+              country_code: `de`
+            }
+          }
+        },
+        {
+          id: `london`,
+          name: `London`,
+          country: `United Kingdom`,
+          lat: 51.5074,
+          lon: -0.1278,
+          elev: 11,
+          baseTempDec: 7.2,
+          baseWind: 21.3,
+          baseHumidity: 84,
+          baseWmo: 51,
+          nominatim: {
+            place_id: 107775,
+            lat: `51.5074`,
+            lon: `-0.1278`,
+            display_name: `London, Greater London, England, United Kingdom`,
+            address: {
+              city: `London`,
+              county: `Greater London`,
+              state: `England`,
+              country: `United Kingdom`,
+              country_code: `gb`
+            }
+          }
+        },
+        {
+          id: `tokyo`,
+          name: `Tokyo`,
+          country: `Japan`,
+          lat: 35.6762,
+          lon: 139.6503,
+          elev: 40,
+          baseTempDec: 9.5,
+          baseWind: 12.1,
+          baseHumidity: 58,
+          baseWmo: 0,
+          nominatim: {
+            place_id: 1543125,
+            lat: `35.6762`,
+            lon: `139.6503`,
+            display_name: `東京都 (Tokyo), 日本 (Japan)`,
+            address: {
+              city: `Tokyo`,
+              county: `Special Wards`,
+              state: `Tokyo Metropolis`,
+              country: `Japan`,
+              country_code: `jp`
+            }
+          }
+        },
+        {
+          id: `new_york`,
+          name: `New York`,
+          country: `United States`,
+          lat: 40.7128,
+          lon: -74.0060,
+          elev: 10,
+          baseTempDec: 3.9,
+          baseWind: 22.7,
+          baseHumidity: 64,
+          baseWmo: 2,
+          nominatim: {
+            place_id: 175905,
+            lat: `40.7128`,
+            lon: `-74.0060`,
+            display_name: `City of New York, New York, United States`,
+            address: {
+              city: `New York`,
+              county: `New York County`,
+              state: `New York`,
+              country: `United States`,
+              country_code: `us`
+            }
+          }
+        },
+        {
+          id: `paris`,
+          name: `Paris`,
+          country: `France`,
+          lat: 48.8566,
+          lon: 2.3522,
+          elev: 35,
+          baseTempDec: 6.4,
+          baseWind: 15.0,
+          baseHumidity: 78,
+          baseWmo: 1,
+          nominatim: {
+            place_id: 7444,
+            lat: `48.8566`,
+            lon: `2.3522`,
+            display_name: `Paris, Île-de-France, France métropolitaine, France`,
+            address: {
+              city: `Paris`,
+              county: `Paris`,
+              state: `Île-de-France`,
+              country: `France`,
+              country_code: `fr`
+            }
+          }
+        },
+        {
+          id: `geneva`,
+          name: `Geneva`,
+          country: `Switzerland`,
+          lat: 46.2044,
+          lon: 6.1432,
+          elev: 375,
+          baseTempDec: 4.6,
+          baseWind: 18.5,
+          baseHumidity: 82,
+          baseWmo: 61,
+          nominatim: {
+            place_id: 2660646,
+            lat: `46.2044`,
+            lon: `6.1432`,
+            display_name: `Genève, Grand Genève, Genève, Suisse`,
+            address: {
+              city: `Genève`,
+              county: `Grand Genève`,
+              state: `Genève`,
+              country: `Suisse`,
+              country_code: `ch`
+            }
+          }
+        },
+        {
+          id: `rome`,
+          name: `Rome`,
+          country: `Italy`,
+          lat: 41.9028,
+          lon: 12.4964,
+          elev: 21,
+          baseTempDec: 12.8,
+          baseWind: 9.4,
+          baseHumidity: 67,
+          baseWmo: 0,
+          nominatim: {
+            place_id: 41485,
+            lat: `41.9028`,
+            lon: `12.4964`,
+            display_name: `Roma, Roma Capitale, Lazio, Italia`,
+            address: {
+              city: `Roma`,
+              county: `Roma Capitale`,
+              state: `Lazio`,
+              country: `Italia`,
+              country_code: `it`
+            }
+          }
+        },
+        {
+          id: `kiruna`,
+          name: `Kiruna`,
+          country: `Sweden`,
+          lat: 67.8557,
+          lon: 20.2251,
+          elev: 507,
+          baseTempDec: -11.4,
+          baseWind: 19.6,
+          baseHumidity: 85,
+          baseWmo: 73,
+          nominatim: {
+            place_id: 605155,
+            lat: `67.8557`,
+            lon: `20.2251`,
+            display_name: `Kiruna, Kiruna kommun, Norrbottens län, Sverige`,
+            address: {
+              city: `Kiruna`,
+              county: `Kiruna kommun`,
+              state: `Norrbottens län`,
+              country: `Sverige`,
+              country_code: `se`
+            }
+          }
+        },
+        {
+          id: `singapore`,
+          name: `Singapore`,
+          country: `Singapore`,
+          lat: 1.3520,
+          lon: 103.8200,
+          elev: 15,
+          baseTempDec: 28.7,
+          baseWind: 10.5,
+          baseHumidity: 83,
+          baseWmo: 95,
+          nominatim: {
+            place_id: 1880252,
+            lat: `1.3520`,
+            lon: `103.8200`,
+            display_name: `Singapore, Central Singapore, Singapore`,
+            address: {
+              city: `Singapore`,
+              county: `Central Singapore`,
+              state: `Singapore`,
+              country: `Singapore`,
+              country_code: `sg`
+            }
+          }
+        },
+        {
+          id: `sydney`,
+          name: `Sydney`,
+          country: `Australia`,
+          lat: -33.8690,
+          lon: 151.2090,
+          elev: 19,
+          baseTempDec: 25.4,
+          baseWind: 19.2,
+          baseHumidity: 61,
+          baseWmo: 1,
+          nominatim: {
+            place_id: 2147714,
+            lat: `-33.8690`,
+            lon: `151.2090`,
+            display_name: `Sydney, Council of the City of Sydney, New South Wales, Australia`,
+            address: {
+              city: `Sydney`,
+              county: `Council of the City of Sydney`,
+              state: `New South Wales`,
+              country: `Australia`,
+              country_code: `au`
+            }
+          }
+        },
+        {
+          id: `sao_paulo`,
+          name: `São Paulo`,
+          country: `Brazil`,
+          lat: -23.5500,
+          lon: -46.6330,
+          elev: 760,
+          baseTempDec: 24.1,
+          baseWind: 13.6,
+          baseHumidity: 74,
+          baseWmo: 80,
+          nominatim: {
+            place_id: 3448439,
+            lat: `-23.5500`,
+            lon: `-46.6330`,
+            display_name: `São Paulo, Região Metropolitana de São Paulo, São Paulo, Brasil`,
+            address: {
+              city: `São Paulo`,
+              county: `Região Metropolitana de São Paulo`,
+              state: `São Paulo`,
+              country: `Brasil`,
+              country_code: `br`
+            }
+          }
+        },
+        {
+          id: `toronto`,
+          name: `Toronto`,
+          country: `Canada`,
+          lat: 43.6532,
+          lon: -79.3832,
+          elev: 76,
+          baseTempDec: -2.6,
+          baseWind: 24.1,
+          baseHumidity: 77,
+          baseWmo: 71,
+          nominatim: {
+            place_id: 6167865,
+            lat: `43.6532`,
+            lon: `-79.3832`,
+            display_name: `Toronto, Golden Horseshoe, Ontario, Canada`,
+            address: {
+              city: `Toronto`,
+              county: `Golden Horseshoe`,
+              state: `Ontario`,
+              country: `Canada`,
+              country_code: `ca`
+            }
+          }
+        },
+        {
+          id: `beijing`,
+          name: `Peking / Beijing`,
+          country: `China`,
+          lat: 39.9042,
+          lon: 116.4074,
+          elev: 44,
+          baseTempDec: -1.2,
+          baseWind: 17.8,
+          baseHumidity: 42,
+          baseWmo: 1,
+          nominatim: {
+            place_id: 1816670,
+            lat: `39.9042`,
+            lon: `116.4074`,
+            display_name: `北京市 (Beijing), 中国 (China)`,
+            address: {
+              city: `Beijing`,
+              county: `Dongcheng District`,
+              state: `Beijing`,
+              country: `China`,
+              country_code: `cn`
+            }
+          }
+        }
+      ];
+
+      const WMO_TABLE = [
+        { codes: [0], label: `Clear Sky`, emoji: `☀️`, pascal: `#$2600#$FE0F` },
+        { codes: [1], label: `Mainly Clear`, emoji: `🌤️`, pascal: `#$D83C#$DF24#$FE0F` },
+        { codes: [2], label: `Partly Cloudy`, emoji: `⛅`, pascal: `#$26C5` },
+        { codes: [3], label: `Overcast`, emoji: `☁️`, pascal: `#$2601#$FE0F` },
+        { codes: [45, 48], label: `Fog / Depositing Rime Fog`, emoji: `🌫️`, pascal: `#$D83C#$DF2B#$FE0F` },
+        { codes: [51, 53, 55], label: `Drizzle: Light/Moderate/Dense`, emoji: `🌧️`, pascal: `#$D83C#$DF27#$FE0F` },
+        { codes: [56, 57], label: `Freezing Drizzle`, emoji: `🌧️❄️`, pascal: `#$D83C#$DF27#$FE0F#$2744#$FE0F` },
+        { codes: [61], label: `Slight Rain`, emoji: `🌦️`, pascal: `#$D83C#$DF26#$FE0F` },
+        { codes: [63], label: `Moderate Rain`, emoji: `🌧️`, pascal: `#$D83C#$DF27#$FE0F` },
+        { codes: [65], label: `Heavy Rain`, emoji: `🌧️🌧️`, pascal: `#$D83C#$DF27#$FE0F#$D83C#$DF27#$FE0F` },
+        { codes: [66, 67], label: `Freezing Rain`, emoji: `🌧️❄️`, pascal: `#$D83C#$DF27#$FE0F#$2744#$FE0F` },
+        { codes: [71], label: `Slight Snow Fall`, emoji: `🌨️`, pascal: `#$D83C#$DF28#$FE0F` },
+        { codes: [73, 77], label: `Moderate Snow Fall / Grains`, emoji: `❄️`, pascal: `#$2744#$FE0F` },
+        { codes: [75], label: `Heavy Snow Fall`, emoji: `❄️❄️`, pascal: `#$2744#$FE0F#$2744#$FE0F` },
+        { codes: [80], label: `Slight Rain Showers`, emoji: `🌦️`, pascal: `#$D83C#$DF26#$FE0F` },
+        { codes: [81], label: `Moderate Rain Showers`, emoji: `🌧️`, pascal: `#$D83C#$DF27#$FE0F` },
+        { codes: [82], label: `Violent Rain Showers`, emoji: `🌧️🌧️`, pascal: `#$D83C#$DF27#$FE0F#$D83C#$DF27#$FE0F` },
+        { codes: [85], label: `Slight Snow Showers`, emoji: `🌨️`, pascal: `#$D83C#$DF28#$FE0F` },
+        { codes: [86], label: `Heavy Snow Showers`, emoji: `❄️❄️`, pascal: `#$2744#$FE0F#$2744#$FE0F` },
+        { codes: [95], label: `Thunderstorm`, emoji: `🌩️`, pascal: `#$D83C#$DF29#$FE0F` },
+        { codes: [96, 99], label: `Thunderstorm with Hail`, emoji: `🌩️🧊`, pascal: `#$D83C#$DF29#$FE0F#$D83E#$DDCA` }
+      ];
+
+      // =========================================================================
+      // 2. APPLICATION STATE & DESIGN TOKENS
+      // =========================================================================
+      const appState = {
+        selectedCityId: `bern`,
+        lat: 46.9480,
+        lon: 7.4500,
+        dateStr: `2026-12-14`,
+        unit: `C`,
+        chartMode: `all`,
+        logView: `report`,
+        wmoFilter: ``,
+        lastReportText: ``,
+        lastMeteoJson: null,
+        lastNominatimJson: null,
+        activeWmoCode: 2
+      };
+
+      let hourlyChartInstance = null;
+      let leafletMap = null;
+      let stationMarkers = {};
+      let customMarker = null;
+
+      function getToken(name, fallback) {
+        const val = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+        return val || fallback;
+      }
+
+      // =========================================================================
+      // 3. WMO & METEOROLOGICAL COMPUTATION ENGINE
+      // =========================================================================
+      function decodeWmoCode(code) {
+        const num = Number(code);
+        for (let i = 0; i < WMO_TABLE.length; i++) {
+          if (WMO_TABLE[i].codes.indexOf(num) !== -1) {
+            return {
+              code: num,
+              label: WMO_TABLE[i].label,
+              emoji: WMO_TABLE[i].emoji,
+              pascal: WMO_TABLE[i].pascal,
+              formatted: `${WMO_TABLE[i].label} (${WMO_TABLE[i].emoji})`
+            };
+          }
+        }
+        return {
+          code: num,
+          label: `Variable Meteo Conditions (Code: ${num})`,
+          emoji: `🌡️`,
+          pascal: `#$D83C#$DF21#$FE0F`,
+          formatted: `Variable Meteo Conditions (Code: ${num})`
+        };
+      }
+
+      function getBeaufortLabel(kmh) {
+        if (kmh < 2) return `Calm (Bft 0)`;
+        if (kmh < 6) return `Light Air (Bft 1)`;
+        if (kmh < 12) return `Light Breeze (Bft 2)`;
+        if (kmh < 20) return `Gentle Breeze (Bft 3)`;
+        if (kmh < 29) return `Moderate Breeze (Bft 4)`;
+        if (kmh < 39) return `Fresh Breeze (Bft 5)`;
+        if (kmh < 50) return `Strong Breeze (Bft 6)`;
+        return `Gale Force (Bft 7+)`;
+      }
+
+      function deterministicSeed(lat, lon, dateStr) {
+        const str = `${lat.toFixed(3)}|${lon.toFixed(3)}|${dateStr}`;
+        let hash = 2166136261;
+        for (let i = 0; i < str.length; i++) {
+          hash ^= str.charCodeAt(i);
+          hash = Math.imul(hash, 16777619);
+        }
+        return (hash >>> 0) / 4294967295;
+      }
+
+      function dayOfYearFromDate(dateStr) {
+        const parts = String(dateStr).split(`-`);
+        if (parts.length !== 3) return 348;
+        const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+        if (Number.isNaN(d.getTime())) return 348;
+        const start = new Date(d.getFullYear(), 0, 0);
+        return Math.floor((d - start) / 86400000);
+      }
+
+      function estimateElevation(lat, lon) {
+        // Approximate realistic elevation bands for custom coordinates
+        if (lat >= 45 && lat <= 48 && lon >= 5.5 && lon <= 14.5) return 680; // Alpine arc
+        if (lat >= 28 && lat <= 38 && lon >= 75 && lon <= 102) return 3850; // Tibetan plateau
+        if (lat >= -35 && lat <= 5 && lon >= -78 && lon <= -66) return 2150; // Andes
+        if (lat >= 35 && lat <= 52 && lon >= -118 && lon <= -104) return 1420; // Rockies
+        const seed = deterministicSeed(lat, lon, `elev`);
+        return Math.round(12 + seed * 320);
+      }
+
+      function reverseGeocodeCoords(lat, lon) {
+        // Check nearest preset city within 0.35 degrees
+        let closest = null;
+        let minDist = Infinity;
+        for (let i = 0; i < CITIES.length; i++) {
+          const c = CITIES[i];
+          const dist = Math.hypot(lat - c.lat, lon - c.lon);
+          if (dist < minDist) {
+            minDist = dist;
+            closest = c;
+          }
+        }
+        if (closest && minDist <= 0.35) {
+          return JSON.parse(JSON.stringify(closest.nominatim));
+        }
+
+        // Regional geographic resolver for custom coordinates
+        let region = `International Maritime Sector`;
+        let state = `Open Ocean`;
+        let country = `International Waters`;
+        let code = `xx`;
+
+        if (lat >= 35 && lat <= 71 && lon >= -11 && lon <= 40) {
+          region = `European Continental Sector`;
+          state = lat > 55 ? `Northern Europe` : lat > 45 ? `Central Europe` : `Mediterranean Basin`;
+          country = `Europe`;
+          code = `eu`;
+        } else if (lat >= 18 && lat <= 70 && lon >= -168 && lon <= -52) {
+          region = `North American Sector`;
+          state = lat > 49 ? `Northern Boreal Zone` : `Temperate Interior`;
+          country = `North America`;
+          code = `na`;
+        } else if (lat >= -56 && lat <= 13 && lon >= -82 && lon <= -34) {
+          region = `South American Sector`;
+          state = lat > -15 ? `Equatorial Basin` : `Southern Cone`;
+          country = `South America`;
+          code = `sa`;
+        } else if (lat >= 5 && lat <= 55 && lon >= 60 && lon <= 148) {
+          region = `Asia-Pacific Sector`;
+          state = lat < 23 ? `Tropical Monsoon Belt` : `East / Central Asia`;
+          country = `Asia`;
+          code = `as`;
+        } else if (lat >= -45 && lat <= -10 && lon >= 112 && lon <= 179) {
+          region = `Oceania Sector`;
+          state = `Australasia`;
+          country = `Australia & Oceania`;
+          code = `oc`;
+        } else if (lat >= -35 && lat <= 37 && lon >= -18 && lon <= 52) {
+          region = `African Continental Sector`;
+          state = Math.abs(lat) < 15 ? `Equatorial Africa` : lat > 15 ? `Saharan / Maghreb` : `Southern Africa`;
+          country = `Africa`;
+          code = `af`;
+        } else if (lat > 66.5) {
+          region = `Arctic Polar Circle`;
+          state = `High Arctic`;
+          country = `Polar Region`;
+          code = `aq`;
+        } else if (lat < -60) {
+          region = `Antarctic Polar Sector`;
+          state = `Southern Ocean / Antarctica`;
+          country = `Antarctica`;
+          code = `aq`;
+        }
+
+        const placeId = Math.floor(1000000 + deterministicSeed(lat, lon, `nom`) * 8999999);
+        const latStr = lat.toFixed(4);
+        const lonStr = lon.toFixed(4);
+        return {
+          place_id: placeId,
+          lat: latStr,
+          lon: lonStr,
+          display_name: `Coordinate ${latStr}, ${lonStr}, ${region}, ${state}, ${country}`,
+          address: {
+            city: `Custom Point (${latStr}°, ${lonStr}°)`,
+            county: region,
+            state: state,
+            country: country,
+            country_code: code
+          }
+        };
+      }
+
+      function synthesizeOpenMeteoPayload(lat, lon, dateStr) {
+        const matchedCity = CITIES.find(c => Math.hypot(lat - c.lat, lon - c.lon) <= 0.05);
+        const doy = dayOfYearFromDate(dateStr);
+        const isBaselineDate = dateStr === `2026-12-14`;
+        const seed = deterministicSeed(lat, lon, dateStr);
+        const elev = matchedCity ? matchedCity.elev : estimateElevation(lat, lon);
+
+        // Seasonal solar shift relative to Dec 14 (doy ~348)
+        const seasonalAngle = ((doy - 172) / 365) * 2 * Math.PI; // +1 at summer solstice NH
+        const decAngle = ((348 - 172) / 365) * 2 * Math.PI;
+        const seasonalDelta = Math.cos(seasonalAngle) - Math.cos(decAngle);
+
+        let meanTemp;
+        let baseWind;
+        let baseHumidity;
+        let wmoCode;
+
+        if (matchedCity) {
+          const latScale = Math.min(1, Math.abs(lat) / 55);
+          const hemiSign = lat >= 0 ? 1 : -1;
+          const dateTempShift = isBaselineDate ? 0 : (seasonalDelta * 11.5 * latScale * hemiSign) + ((seed - 0.5) * 3.8);
+          meanTemp = matchedCity.baseTempDec + dateTempShift;
+          baseWind = Math.max(2.5, matchedCity.baseWind + (isBaselineDate ? 0 : (seed - 0.45) * 9.5));
+          baseHumidity = Math.min(98, Math.max(25, Math.round(matchedCity.baseHumidity + (isBaselineDate ? 0 : (seed - 0.5) * 16))));
+
+          if (isBaselineDate) {
+            wmoCode = matchedCity.baseWmo;
+          } else {
+            const wmoPool = meanTemp <= 0.5
+              ? [0, 1, 2, 3, 45, 71, 73, 85]
+              : meanTemp >= 25
+                ? [0, 1, 2, 80, 95]
+                : [0, 1, 2, 3, 45, 51, 61, 63, 80];
+            wmoCode = wmoPool[Math.floor(seed * wmoPool.length) % wmoPool.length];
+          }
+        } else {
+          // Physical latitude + elevation model
+          const absLat = Math.abs(lat);
+          const hemiSign = lat >= 0 ? 1 : -1;
+          const annualMean = 28.5 - (absLat * 0.58);
+          const seasonalAmp = Math.min(18, absLat * 0.34);
+          const lapseCooling = (elev / 1000) * 6.4;
+          meanTemp = annualMean + (Math.cos(seasonalAngle) * seasonalAmp * hemiSign) - lapseCooling + ((seed - 0.5) * 4.5);
+          baseWind = 8 + (absLat * 0.22) + (seed * 16);
+          baseHumidity = Math.min(96, Math.max(30, Math.round(78 - (absLat * 0.15) + (seed - 0.5) * 26)));
+          const wmoPool = meanTemp <= 0.5
+            ? [1, 2, 3, 71, 73, 85]
+            : meanTemp >= 24
+              ? [0, 1, 2, 80, 95]
+              : [0, 1, 2, 3, 45, 51, 61];
+          wmoCode = wmoPool[Math.floor(seed * wmoPool.length) % wmoPool.length];
+        }
+
+        // Build 24 hourly timestamps & curves
+        const hourlyTime = [];
+        const hourlyTemp = [];
+        const hourlyHumidity = [];
+        const hourlyWind = [];
+        const diurnalAmp = Math.max(2.2, 5.8 - (baseHumidity - 50) * 0.05);
+
+        for (let h = 0; h < 24; h++) {
+          const hh = String(h).padStart(2, `0`);
+          hourlyTime.push(`${dateStr}T${hh}:00`);
+          const phase = ((h - 14) / 24) * 2 * Math.PI;
+          const t = Number((meanTemp + Math.cos(phase) * (diurnalAmp * 0.5)).toFixed(1));
+          const hum = Math.min(99, Math.max(22, Math.round(baseHumidity - Math.cos(phase) * 11)));
+          const wnd = Number(Math.max(1.5, baseWind + Math.cos(phase - 0.4) * 3.8).toFixed(1));
+          hourlyTemp.push(t);
+          hourlyHumidity.push(hum);
+          hourlyWind.push(wnd);
+        }
+
+        const currentIdx = 12; // 12:00 reference observation
+        return {
+          latitude: Number(lat.toFixed(4)),
+          longitude: Number(lon.toFixed(4)),
+          generationtime_ms: Number((0.18 + seed * 0.42).toFixed(3)),
+          utc_offset_seconds: Math.round(lon / 15) * 3600,
+          timezone: `GMT`,
+          timezone_abbreviation: `GMT`,
+          elevation: elev,
+          current_weather_units: {
+            time: `iso8601`,
+            interval: `seconds`,
+            temperature: `°C`,
+            windspeed: `km/h`,
+            winddirection: `°`,
+            is_day: ``,
+            weathercode: `wmo code`
+          },
+          current_weather: {
+            time: hourlyTime[currentIdx],
+            interval: 900,
+            temperature: hourlyTemp[currentIdx],
+            windspeed: hourlyWind[currentIdx],
+            winddirection: Math.round(seed * 359),
+            is_day: 1,
+            weathercode: wmoCode
+          },
+          hourly_units: {
+            time: `iso8601`,
+            temperature_2m: `°C`,
+            relative_humidity_2m: `%`,
+            wind_speed_10m: `km/h`
+          },
+          hourly: {
+            time: hourlyTime,
+            temperature_2m: hourlyTemp,
+            relative_humidity_2m: hourlyHumidity,
+            wind_speed_10m: hourlyWind
+          }
+        };
+      }
+
+      // =========================================================================
+      // 4. UNIT CONVERSION & FORMATTED REPORT BUILDER
+      // =========================================================================
+      function formatTemp(celsius) {
+        if (appState.unit === `F`) {
+          return `${((celsius * 9) / 5 + 32).toFixed(1)} °F`;
+        }
+        return `${celsius.toFixed(1)} °C`;
+      }
+
+      function formatWind(kmh) {
+        if (appState.unit === `F`) {
+          return `${(kmh * 0.621371).toFixed(1)} mph`;
+        }
+        return `${kmh.toFixed(1)} km/h`;
+      }
+
+      function buildFormattedReport(cityLabel, meteo, nom) {
+        const cw = meteo.current_weather;
+        const wmo = decodeWmoCode(cw.weathercode);
+        const queryEndpoint = `api.open-meteo.com/v1/forecast?latitude=${meteo.latitude}&longitude=${meteo.longitude}&current_weather=true&hourly=temperature_2m,relative_humidity_2m,wind_speed_10m&start_date=${appState.dateStr}&end_date=${appState.dateStr}`;
+        const nomEndpoint = `nominatim.openstreetmap.org/reverse?format=json&lat=${meteo.latitude}&lon=${meteo.longitude}`;
+
+        return [
+          `=======================================================================`,
+          `                   OPEN-METEO REST API WEATHER REPORT`,
+          `=======================================================================`,
+          `Target City:  ${cityLabel} (Lat: ${meteo.latitude}, Lon: ${meteo.longitude})`,
+          `API Provider: Open-Meteo (${queryEndpoint})`,
+          `Geocoder:     Nominatim (${nomEndpoint})`,
+          `-----------------------------------------------------------------------`,
+          `Resolved Location: ${nom.display_name}`,
+          `Engine Status:     Sandbox Station Model — Open-Meteo & Nominatim JSON Schema`,
+          `-----------------------------------------------------------------------`,
+          `PARSED METEO METRICS:`,
+          `  • Time Stamp:   ${cw.time}`,
+          `  • Temperature:  ${formatTemp(cw.temperature)} (${cw.temperature.toFixed(1)} °C)`,
+          `  • Wind Speed:   ${formatWind(cw.windspeed)} (${getBeaufortLabel(cw.windspeed)})`,
+          `  • WMO Code:     ${cw.weathercode} -> ${wmo.formatted} [Pascal: ${wmo.pascal}]`,
+          `  • Elevation:    ${meteo.elevation} meters above sea level`,
+          `  • Lat-Long:     ${meteo.latitude} -- ${meteo.longitude}`,
+          `-----------------------------------------------------------------------`,
+          `RAW JSON PAYLOAD (OPEN-METEO):`,
+          JSON.stringify(meteo, null, 2),
+          `=======================================================================`
+        ].join(`\n`);
+      }
+
+      // =========================================================================
+      // 5. DOM RENDERERS
+      // =========================================================================
+      function showFeedback(message, type) {
+        const el = document.getElementById(`form-feedback`);
+        if (!el) return;
+        if (!message) {
+          el.className = `inline-feedback`;
+          el.textContent = ``;
+          return;
+        }
+        el.className = `inline-feedback ${type === `error` ? `is-error` : `is-info`}`;
+        el.textContent = message;
+      }
+
+      function populateCityControls() {
+        const select = document.getElementById(`city-select`);
+        const strip = document.getElementById(`preset-strip`);
+        if (select) {
+          select.innerHTML = ``;
+          for (let i = 0; i < CITIES.length; i++) {
+            const c = CITIES[i];
+            const opt = document.createElement(`option`);
+            opt.value = c.id;
+            opt.textContent = `${c.name} (${c.country})`;
+            select.appendChild(opt);
+          }
+          const customOpt = document.createElement(`option`);
+          customOpt.value = `custom`;
+          customOpt.textContent = `Custom Coordinates…`;
+          select.appendChild(customOpt);
+          select.value = appState.selectedCityId;
+        }
+
+        if (strip) {
+          // Keep label span, rebuild chips
+          const label = document.createElement(`span`);
+          label.className = `data-label`;
+          label.style.marginRight = `var(--space-xs)`;
+          label.textContent = `Stations:`;
+          strip.innerHTML = ``;
+          strip.appendChild(label);
+
+          for (let i = 0; i < CITIES.length; i++) {
+            const c = CITIES[i];
+            const btn = document.createElement(`button`);
+            btn.type = `button`;
+            btn.className = `preset-chip${c.id === appState.selectedCityId ? ` active` : ``}`;
+            btn.dataset.cityId = c.id;
+            btn.textContent = c.name;
+            btn.onclick = function () {
+              onCityPresetChange(c.id);
+            };
+            strip.appendChild(btn);
+          }
+        }
+      }
+
+      function updatePresetChipHighlight() {
+        const chips = document.querySelectorAll(`.preset-chip`);
+        chips.forEach(function (chip) {
+          if (chip.dataset.cityId === appState.selectedCityId) {
+            chip.classList.add(`active`);
+          } else {
+            chip.classList.remove(`active`);
+          }
+        });
+      }
+
+      function renderKpisAndGeocoding(meteo, nom, cityLabel) {
+        const cw = meteo.current_weather;
+        const wmo = decodeWmoCode(cw.weathercode);
+        const temps = meteo.hourly.temperature_2m;
+        const winds = meteo.hourly.wind_speed_10m;
+        const hums = meteo.hourly.relative_humidity_2m;
+
+        const minT = Math.min.apply(null, temps);
+        const maxT = Math.max.apply(null, temps);
+        const maxW = Math.max.apply(null, winds);
+        const meanH = Math.round(hums.reduce(function (a, b) { return a + b; }, 0) / hums.length);
+        const swingC = (maxT - minT);
+        const swingDisplay = appState.unit === `F`
+          ? `${(swingC * 1.8).toFixed(1)} °F`
+          : `${swingC.toFixed(1)} °C`;
+
+        const kpiTemp = document.getElementById(`kpi-temp`);
+        const kpiTempSub = document.getElementById(`kpi-temp-sub`);
+        const kpiWind = document.getElementById(`kpi-wind`);
+        const kpiWindBadge = document.getElementById(`kpi-wind-badge`);
+        const kpiWindSub = document.getElementById(`kpi-wind-sub`);
+        const kpiCond = document.getElementById(`kpi-condition`);
+        const kpiWmoBadge = document.getElementById(`kpi-wmo-badge`);
+        const kpiWmoUtf16 = document.getElementById(`kpi-wmo-utf16`);
+        const kpiLoc = document.getElementById(`kpi-location`);
+        const kpiElev = document.getElementById(`kpi-elev-badge`);
+        const kpiTime = document.getElementById(`kpi-timestamp`);
+        const mapCoord = document.getElementById(`map-coord-readout`);
+
+        if (kpiTemp) kpiTemp.textContent = formatTemp(cw.temperature);
+        if (kpiTempSub) kpiTempSub.textContent = `24h range: ${formatTemp(minT)} – ${formatTemp(maxT)}`;
+        if (kpiWind) kpiWind.textContent = formatWind(cw.windspeed);
+        if (kpiWindBadge) kpiWindBadge.textContent = getBeaufortLabel(cw.windspeed);
+        if (kpiWindSub) kpiWindSub.textContent = `24h peak: ${formatWind(maxW)} · Dir ${cw.winddirection}°`;
+        if (kpiCond) kpiCond.textContent = `${wmo.emoji} ${wmo.label}`;
+        if (kpiWmoBadge) kpiWmoBadge.textContent = `WMO ${cw.weathercode}`;
+        if (kpiWmoUtf16) kpiWmoUtf16.textContent = `Pascal UTF-16: ${wmo.pascal}`;
+        if (kpiLoc) kpiLoc.textContent = cityLabel;
+        if (kpiElev) kpiElev.textContent = `Elev ${meteo.elevation} m`;
+        if (kpiTime) kpiTime.textContent = `Timestamp: ${cw.time}`;
+        if (mapCoord) mapCoord.textContent = `${meteo.latitude.toFixed(4)}°, ${meteo.longitude.toFixed(4)}°`;
+
+        const statHum = document.getElementById(`stat-humidity`);
+        const statSwing = document.getElementById(`stat-swing`);
+        if (statHum) statHum.textContent = `${meanH}%`;
+        if (statSwing) statSwing.textContent = swingDisplay;
+
+        // Nominatim card
+        const nomPlace = document.getElementById(`nom-place-id`);
+        const nomDisp = document.getElementById(`nom-display-name`);
+        const nomGrid = document.getElementById(`nom-address-grid`);
+        if (nomPlace) nomPlace.textContent = `place_id: ${nom.place_id}`;
+        if (nomDisp) nomDisp.textContent = nom.display_name;
+        if (nomGrid && nom.address) {
+          nomGrid.innerHTML = ``;
+          const entries = [
+            [`City`, nom.address.city || `—`],
+            [`County`, nom.address.county || `—`],
+            [`State`, nom.address.state || `—`],
+            [`Country`, `${nom.address.country || `—`} (${(nom.address.country_code || ``).toUpperCase()})`]
+          ];
+          for (let i = 0; i < entries.length; i++) {
+            const cell = document.createElement(`div`);
+            const k = document.createElement(`span`);
+            k.className = `nom-kv-key`;
+            k.textContent = entries[i][0];
+            const v = document.createElement(`span`);
+            v.className = `nom-kv-val`;
+            v.textContent = entries[i][1];
+            cell.appendChild(k);
+            cell.appendChild(v);
+            nomGrid.appendChild(cell);
+          }
+        }
+
+        appState.activeWmoCode = cw.weathercode;
+        renderWmoTable(appState.wmoFilter);
+      }
+
+      function renderMeteoLogView() {
+        const logEl = document.getElementById(`meteo-log`);
+        if (!logEl) return;
+
+        if (!appState.lastMeteoJson) {
+          logEl.textContent = `Ready. Select a city or enter coordinates and click "Fetch Weather Data".`;
+          return;
+        }
+
+        if (appState.logView === `report`) {
+          logEl.textContent = appState.lastReportText;
+        } else if (appState.logView === `meteo`) {
+          logEl.textContent = JSON.stringify(appState.lastMeteoJson, null, 2);
+        } else {
+          logEl.textContent = JSON.stringify(appState.lastNominatimJson, null, 2);
+        }
+      }
+
+      function renderHourlyChart(meteo) {
+        const canvas = document.getElementById(`hourly-chart`);
+        if (!canvas || typeof Chart === `undefined`) return;
+
+        const labels = meteo.hourly.time.map(function (t) {
+          return t.slice(11, 16);
+        });
+        const temps = meteo.hourly.temperature_2m.map(function (c) {
+          return appState.unit === `F` ? Number(((c * 9) / 5 + 32).toFixed(1)) : c;
+        });
+        const winds = meteo.hourly.wind_speed_10m.map(function (w) {
+          return appState.unit === `F` ? Number((w * 0.621371).toFixed(1)) : w;
+        });
+        const hums = meteo.hourly.relative_humidity_2m;
+
+        const cyan = getToken(`--data-1`, `#63c7d6`);
+        const sage = getToken(`--data-2`, `#87d69b`);
+        const amber = getToken(`--data-3`, `#e8b954`);
+        const gridColor = getToken(`--outline-variant`, `#213138`);
+        const textMuted = getToken(`--on-surface-variant`, `#94a8b0`);
+        const surfaceHigh = getToken(`--surface-container-high`, `#1c2a30`);
+        const onSurface = getToken(`--on-surface`, `#edf3f5`);
+
+        const tempUnitLabel = appState.unit === `F` ? `°F` : `°C`;
+        const windUnitLabel = appState.unit === `F` ? `mph` : `km/h`;
+
+        const datasets = [];
+        if (appState.chartMode === `all` || appState.chartMode === `temp`) {
+          datasets.push({
+            label: `Temp (${tempUnitLabel})`,
+            data: temps,
+            borderColor: cyan,
+            backgroundColor: `rgba(99, 199, 214, 0.12)`,
+            borderWidth: 2,
+            tension: 0.35,
+            pointRadius: 2,
+            pointHoverRadius: 5,
+            fill: appState.chartMode === `temp` || appState.chartMode === `all`,
+            yAxisID: `y`
+          });
+        }
+        if (appState.chartMode === `all` || appState.chartMode === `wind`) {
+          datasets.push({
+            label: `Wind (${windUnitLabel})`,
+            data: winds,
+            borderColor: sage,
+            backgroundColor: `rgba(135, 214, 155, 0.10)`,
+            borderWidth: 2,
+            tension: 0.35,
+            pointRadius: 2,
+            pointHoverRadius: 5,
+            fill: appState.chartMode === `wind`,
+            yAxisID: `y`
+          });
+        }
+        if (appState.chartMode === `all` || appState.chartMode === `humidity`) {
+          datasets.push({
+            label: `Humidity (%)`,
+            data: hums,
+            borderColor: amber,
+            backgroundColor: `rgba(232, 185, 84, 0.10)`,
+            borderWidth: 2,
+            borderDash: appState.chartMode === `all` ? [4, 4] : [],
+            tension: 0.35,
+            pointRadius: 2,
+            pointHoverRadius: 5,
+            fill: appState.chartMode === `humidity`,
+            yAxisID: appState.chartMode === `all` ? `y1` : `y`
+          });
+        }
+
+        const scales = {
+          x: {
+            grid: { display: false },
+            ticks: {
+              color: textMuted,
+              font: { family: `Geist Mono`, size: 11 },
+              maxTicksLimit: 8
+            }
+          },
+          y: {
+            position: `left`,
+            grid: { color: gridColor },
+            ticks: {
+              color: textMuted,
+              font: { family: `Geist Mono`, size: 11 }
+            }
+          }
+        };
+
+        if (appState.chartMode === `all`) {
+          scales.y1 = {
+            position: `right`,
+            min: 0,
+            max: 100,
+            grid: { drawOnChartArea: false },
+            ticks: {
+              color: amber,
+              font: { family: `Geist Mono`, size: 11 },
+              callback: function (v) { return `${v}%`; }
+            }
+          };
+        }
+
+        if (hourlyChartInstance) {
+          hourlyChartInstance.destroy();
+        }
+
+        hourlyChartInstance = new Chart(canvas, {
+          type: `line`,
+          data: { labels: labels, datasets: datasets },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: `index`, intersect: false },
+            plugins: {
+              legend: {
+                position: `top`,
+                align: `start`,
+                labels: {
+                  color: onSurface,
+                  boxWidth: 12,
+                  boxHeight: 12,
+                  font: { family: `Geist Mono`, size: 11 }
+                }
+              },
+              tooltip: {
+                backgroundColor: surfaceHigh,
+                titleColor: onSurface,
+                bodyColor: onSurface,
+                borderColor: gridColor,
+                borderWidth: 1,
+                titleFont: { family: `Geist Mono` },
+                bodyFont: { family: `Geist Mono` }
+              }
+            },
+            scales: scales
+          }
+        });
+      }
+
+      function renderWmoTable(filterText) {
+        const tbody = document.getElementById(`wmo-table-body`);
+        const countBadge = document.getElementById(`wmo-count-badge`);
+        if (!tbody) return;
+
+        const q = String(filterText || ``).trim().toLowerCase();
+        const filtered = WMO_TABLE.filter(function (row) {
+          if (!q) return true;
+          const codesStr = row.codes.join(`, `);
+          return codesStr.indexOf(q) !== -1 || row.label.toLowerCase().indexOf(q) !== -1;
+        });
+
+        if (countBadge) {
+          countBadge.textContent = `${filtered.length} ${filtered.length === 1 ? `Rule` : `Rules`}`;
+        }
+
+        tbody.innerHTML = ``;
+        if (filtered.length === 0) {
+          const emptyRow = document.createElement(`tr`);
+          const td = document.createElement(`td`);
+          td.colSpan = 3;
+          td.className = `mono-cell`;
+          td.style.color = `var(--on-surface-variant)`;
+          td.textContent = `No matching WMO codes for "${filterText}". Clear filter to inspect all 21 code groups.`;
+          emptyRow.appendChild(td);
+          tbody.appendChild(emptyRow);
+          return;
+        }
+
+        for (let i = 0; i < filtered.length; i++) {
+          const item = filtered[i];
+          const tr = document.createElement(`tr`);
+          const isCurrent = item.codes.indexOf(Number(appState.activeWmoCode)) !== -1;
+          if (isCurrent) tr.className = `is-active`;
+
+          const tdCode = document.createElement(`td`);
+          tdCode.className = `mono-cell`;
+          tdCode.textContent = item.codes.join(`, `);
+
+          const tdCond = document.createElement(`td`);
+          tdCond.textContent = `${item.emoji} ${item.label}`;
+
+          const tdPascal = document.createElement(`td`);
+          tdPascal.className = `mono-cell`;
+          tdPascal.style.color = isCurrent ? `var(--on-primary-container)` : `var(--on-surface-variant)`;
+          tdPascal.textContent = item.pascal;
+
+          tr.appendChild(tdCode);
+          tr.appendChild(tdCond);
+          tr.appendChild(tdPascal);
+
+          tr.onclick = function () {
+            previewWmoCode(item.codes[0]);
+          };
+          tbody.appendChild(tr);
+        }
+      }
+
+      // =========================================================================
+      // 6. VECTOR WORLD MAP (LEAFLET + NATURAL EARTH 50m TOPOJSON)
+      // =========================================================================
+      function initVectorMap() {
+        const mapEl = document.getElementById(`station-map`);
+        if (!mapEl || typeof L === `undefined`) return;
+
+        leafletMap = L.map(`station-map`, {
+          center: [28, 12],
+          zoom: 2,
+          minZoom: 1,
+          maxZoom: 5,
+          scrollWheelZoom: false
+        });
+        leafletMap.attributionControl.addAttribution(`Boundaries: Natural Earth 50m (public domain)`);
+
+        const landFill = getToken(`--surface-container`, `#152024`);
+        const borderColor = getToken(`--outline`, `#38515c`);
+
+        fetch(`https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-50m.json`)
+          .then(function (r) { return r.json(); })
+          .then(function (topo) {
+            if (typeof topojson !== `undefined` && topo && topo.objects && topo.objects.countries) {
+              const geo = topojson.feature(topo, topo.objects.countries);
+              L.geoJSON(geo, {
+                style: {
+                  fillColor: landFill,
+                  fillOpacity: 1,
+                  color: borderColor,
+                  weight: 0.7
+                }
+              }).addTo(leafletMap);
+            }
+            addMapStationMarkers();
+            updateMapFocus(appState.lat, appState.lon, appState.selectedCityId);
+            leafletMap.invalidateSize();
+          })
+          .catch(function () {
+            addMapStationMarkers();
+            updateMapFocus(appState.lat, appState.lon, appState.selectedCityId);
+          });
+
+        leafletMap.on(`click`, function (ev) {
+          const lat = Number(ev.latlng.lat.toFixed(4));
+          const lon = Number(ev.latlng.lng.toFixed(4));
+          const latInput = document.getElementById(`input-lat`);
+          const lonInput = document.getElementById(`input-lon`);
+          const select = document.getElementById(`city-select`);
+          if (latInput) latInput.value = lat;
+          if (lonInput) lonInput.value = lon;
+          appState.selectedCityId = `custom`;
+          if (select) select.value = `custom`;
+          updatePresetChipHighlight();
+          executeFetchWeather();
+        });
+      }
+
+      function addMapStationMarkers() {
+        if (!leafletMap) return;
+        const cyan = getToken(`--primary`, `#63c7d6`);
+        const sage = getToken(`--tertiary`, `#87d69b`);
+        const onPrimary = getToken(`--on-primary`, `#081214`);
+
+        for (let i = 0; i < CITIES.length; i++) {
+          const c = CITIES[i];
+          const isSelected = c.id === appState.selectedCityId;
+          const marker = L.circleMarker([c.lat, c.lon], {
+            radius: isSelected ? 8 : 5,
+            color: isSelected ? onPrimary : sage,
+            fillColor: isSelected ? cyan : sage,
+            fillOpacity: 0.95,
+            weight: isSelected ? 2 : 1.5
+          });
+          marker.bindPopup(`<strong>${c.name}</strong> (${c.country})<br>${c.lat.toFixed(4)}°, ${c.lon.toFixed(4)}°`);
+          marker.on(`click`, function () {
+            onCityPresetChange(c.id);
+          });
+          marker.addTo(leafletMap);
+          stationMarkers[c.id] = marker;
+        }
+      }
+
+      function updateMapFocus(lat, lon, cityId) {
+        if (!leafletMap) return;
+        const cyan = getToken(`--primary`, `#63c7d6`);
+        const sage = getToken(`--tertiary`, `#87d69b`);
+        const amber = getToken(`--data-3`, `#e8b954`);
+        const onPrimary = getToken(`--on-primary`, `#081214`);
+
+        Object.keys(stationMarkers).forEach(function (id) {
+          const m = stationMarkers[id];
+          const active = id === cityId;
+          m.setStyle({
+            radius: active ? 8 : 5,
+            color: active ? onPrimary : sage,
+            fillColor: active ? cyan : sage,
+            fillOpacity: 0.95,
+            weight: active ? 2 : 1.5
+          });
+          if (active) m.bringToFront();
+        });
+
+        if (customMarker) {
+          leafletMap.removeLayer(customMarker);
+          customMarker = null;
+        }
+
+        if (cityId === `custom`) {
+          customMarker = L.circleMarker([lat, lon], {
+            radius: 8,
+            color: onPrimary,
+            fillColor: amber,
+            fillOpacity: 1,
+            weight: 2
+          }).bindPopup(`<strong>Custom Coordinate</strong><br>${lat.toFixed(4)}°, ${lon.toFixed(4)}°`);
+          customMarker.addTo(leafletMap);
+        }
+
+        leafletMap.panTo([lat, lon], { animate: true });
+      }
+
+      // =========================================================================
+      // 7. USER INTERACTION HANDLERS (HOISTED / GLOBAL)
+      // =========================================================================
+      function onCityPresetChange(cityId) {
+        const city = CITIES.find(function (c) { return c.id === cityId; });
+        const select = document.getElementById(`city-select`);
+        const latInput = document.getElementById(`input-lat`);
+        const lonInput = document.getElementById(`input-lon`);
+
+        if (!city) {
+          appState.selectedCityId = `custom`;
+          if (select) select.value = `custom`;
+          updatePresetChipHighlight();
+          return;
+        }
+
+        appState.selectedCityId = city.id;
+        appState.lat = city.lat;
+        appState.lon = city.lon;
+        if (select) select.value = city.id;
+        if (latInput) latInput.value = city.lat.toFixed(4);
+        if (lonInput) lonInput.value = city.lon.toFixed(4);
+        updatePresetChipHighlight();
+        executeFetchWeather();
+      }
+
+      function onCoordInputChanged() {
+        appState.selectedCityId = `custom`;
+        const select = document.getElementById(`city-select`);
+        if (select) select.value = `custom`;
+        updatePresetChipHighlight();
+      }
+
+      function executeFetchWeather() {
+        const latInput = document.getElementById(`input-lat`);
+        const lonInput = document.getElementById(`input-lon`);
+        const dateInput = document.getElementById(`input-date`);
+
+        const latVal = latInput ? parseFloat(latInput.value) : NaN;
+        const lonVal = lonInput ? parseFloat(lonInput.value) : NaN;
+        const dateVal = dateInput && dateInput.value ? dateInput.value : `2026-12-14`;
+
+        if (Number.isNaN(latVal) || Number.isNaN(lonVal) || latVal < -90 || latVal > 90 || lonVal < -180 || lonVal > 180) {
+          showFeedback(`Please enter valid numeric coordinates: Latitude between -90° and 90°, Longitude between -180° and 180°.`, `error`);
+          return;
+        }
+
+        showFeedback(``, `info`);
+        appState.lat = latVal;
+        appState.lon = lonVal;
+        appState.dateStr = dateVal;
+
+        const matched = CITIES.find(function (c) { return c.id === appState.selectedCityId; });
+        const nom = reverseGeocodeCoords(latVal, lonVal);
+        const meteo = synthesizeOpenMeteoPayload(latVal, lonVal, dateVal);
+        const cityLabel = matched
+          ? `${matched.name}, ${matched.country}`
+          : (nom.address && nom.address.city ? `${nom.address.city}, ${nom.address.country}` : `Custom Coordinate`);
+
+        appState.lastMeteoJson = meteo;
+        appState.lastNominatimJson = nom;
+        appState.lastReportText = buildFormattedReport(cityLabel, meteo, nom);
+
+        renderKpisAndGeocoding(meteo, nom, cityLabel);
+        renderHourlyChart(meteo);
+        renderMeteoLogView();
+        updateMapFocus(latVal, lonVal, appState.selectedCityId);
+        persistState();
+      }
+
+      function clearMeteoLog() {
+        const logEl = document.getElementById(`meteo-log`);
+        if (logEl) {
+          logEl.textContent = `Ready. Select a city or enter coordinates and click "Fetch Weather Data".`;
+        }
+        showFeedback(`Log cleared. Click "Fetch Weather Data" to generate a fresh Open-Meteo report.`, `info`);
+      }
+
+      function saveMeteoReport() {
+        if (!appState.lastReportText) {
+          showFeedback(`No report available yet. Click "Fetch Weather Data" first.`, `error`);
+          return;
+        }
+        const filename = `open_meteo_weather_report_${appState.selectedCityId}_${appState.dateStr}.txt`;
+        if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === `function`) {
+          window.notebookAppApi.triggerFileDownload({
+            content: appState.lastReportText,
+            contentType: `text/plain`,
+            encoding: `UTF-8`,
+            filename: filename
+          });
+          showFeedback(`Saved report as ${filename}.`, `info`);
+        } else {
+          showFeedback(`Report ready (${appState.lastReportText.length} bytes). Use Copy to copy the full report.`, `info`);
+        }
+      }
+
+      function copyMeteoLog() {
+        const logEl = document.getElementById(`meteo-log`);
+        const btn = document.getElementById(`btn-copy-log`);
+        if (!logEl || !logEl.textContent) return;
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(logEl.textContent).then(function () {
+            if (btn) {
+              btn.textContent = `Copied`;
+              setTimeout(function () { btn.textContent = `Copy`; }, 1500);
+            }
+          }).catch(function () {
+            showFeedback(`Clipboard access blocked in this frame; select text inside the log to copy manually.`, `info`);
+          });
+        }
+      }
+
+      function setTempUnit(unit) {
+        appState.unit = unit === `F` ? `F` : `C`;
+        const btnC = document.getElementById(`unit-c-btn`);
+        const btnF = document.getElementById(`unit-f-btn`);
+        if (btnC) btnC.classList.toggle(`active`, appState.unit === `C`);
+        if (btnF) btnF.classList.toggle(`active`, appState.unit === `F`);
+
+        if (appState.lastMeteoJson) {
+          const matched = CITIES.find(function (c) { return c.id === appState.selectedCityId; });
+          const nom = appState.lastNominatimJson;
+          const cityLabel = matched
+            ? `${matched.name}, ${matched.country}`
+            : (nom && nom.address ? `${nom.address.city}, ${nom.address.country}` : `Custom Coordinate`);
+          appState.lastReportText = buildFormattedReport(cityLabel, appState.lastMeteoJson, nom);
+          renderKpisAndGeocoding(appState.lastMeteoJson, nom, cityLabel);
+          renderHourlyChart(appState.lastMeteoJson);
+          renderMeteoLogView();
+        }
+        persistState();
+      }
+
+      function setChartMode(mode) {
+        appState.chartMode = mode;
+        const modes = [`all`, `temp`, `humidity`, `wind`];
+        for (let i = 0; i < modes.length; i++) {
+          const b = document.getElementById(`chart-btn-${modes[i]}`);
+          if (b) b.classList.toggle(`active`, modes[i] === mode);
+        }
+        if (appState.lastMeteoJson) {
+          renderHourlyChart(appState.lastMeteoJson);
+        }
+        persistState();
+      }
+
+      function setLogView(view) {
+        appState.logView = view;
+        const views = [`report`, `meteo`, `nominatim`];
+        for (let i = 0; i < views.length; i++) {
+          const b = document.getElementById(`log-tab-${views[i]}`);
+          if (b) b.classList.toggle(`active`, views[i] === view);
+        }
+        renderMeteoLogView();
+        persistState();
+      }
+
+      function filterWmoTable(val) {
+        appState.wmoFilter = val;
+        renderWmoTable(val);
+      }
+
+      function previewWmoCode(code) {
+        if (!appState.lastMeteoJson) return;
+        appState.lastMeteoJson.current_weather.weathercode = code;
+        const matched = CITIES.find(function (c) { return c.id === appState.selectedCityId; });
+        const nom = appState.lastNominatimJson;
+        const cityLabel = matched
+          ? `${matched.name}, ${matched.country}`
+          : (nom && nom.address ? `${nom.address.city}, ${nom.address.country}` : `Custom Coordinate`);
+        appState.lastReportText = buildFormattedReport(cityLabel, appState.lastMeteoJson, nom);
+        renderKpisAndGeocoding(appState.lastMeteoJson, nom, cityLabel);
+        renderMeteoLogView();
+        showFeedback(`Previewing WMO Code ${code} (${decodeWmoCode(code).formatted}) on current station.`, `info`);
+      }
+
+      // Expose inline handlers on window for strict reliability
+      window.onCityPresetChange = onCityPresetChange;
+      window.onCoordInputChanged = onCoordInputChanged;
+      window.executeFetchWeather = executeFetchWeather;
+      window.clearMeteoLog = clearMeteoLog;
+      window.saveMeteoReport = saveMeteoReport;
+      window.copyMeteoLog = copyMeteoLog;
+      window.setTempUnit = setTempUnit;
+      window.setChartMode = setChartMode;
+      window.setLogView = setLogView;
+      window.filterWmoTable = filterWmoTable;
+      window.previewWmoCode = previewWmoCode;
+
+      // =========================================================================
+      // 8. STATE PERSISTENCE & INITIALIZATION
+      // =========================================================================
+      async function persistState() {
+        if (!window.notebookAppApi || typeof window.notebookAppApi.setAppState !== `function`) return;
+        try {
+          await window.notebookAppApi.setAppState({
+            selectedCityId: appState.selectedCityId,
+            lat: appState.lat,
+            lon: appState.lon,
+            dateStr: appState.dateStr,
+            unit: appState.unit,
+            chartMode: appState.chartMode,
+            logView: appState.logView
+          });
+        } catch (err) {
+          // Non-fatal in standalone preview
+        }
+      }
+
+      async function initApp() {
+        populateCityControls();
+        renderWmoTable(``);
+
+        if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+          try {
+            const saved = await window.notebookAppApi.getAppState();
+            if (saved && typeof saved === `object`) {
+              if (saved.selectedCityId) appState.selectedCityId = saved.selectedCityId;
+              if (typeof saved.lat === `number`) appState.lat = saved.lat;
+              if (typeof saved.lon === `number`) appState.lon = saved.lon;
+              if (saved.dateStr) appState.dateStr = saved.dateStr;
+              if (saved.unit === `C` || saved.unit === `F`) appState.unit = saved.unit;
+              if (saved.chartMode) appState.chartMode = saved.chartMode;
+              if (saved.logView) appState.logView = saved.logView;
+            }
+          } catch (err) {
+            // Fallback to defaults
+          }
+        }
+
+        const select = document.getElementById(`city-select`);
+        const latInput = document.getElementById(`input-lat`);
+        const lonInput = document.getElementById(`input-lon`);
+        const dateInput = document.getElementById(`input-date`);
+        if (select) select.value = appState.selectedCityId;
+        if (latInput) latInput.value = appState.lat.toFixed(4);
+        if (lonInput) lonInput.value = appState.lon.toFixed(4);
+        if (dateInput) dateInput.value = appState.dateStr;
+
+        const btnC = document.getElementById(`unit-c-btn`);
+        const btnF = document.getElementById(`unit-f-btn`);
+        if (btnC) btnC.classList.toggle(`active`, appState.unit === `C`);
+        if (btnF) btnF.classList.toggle(`active`, appState.unit === `F`);
+
+        [`all`, `temp`, `humidity`, `wind`].forEach(function (m) {
+          const b = document.getElementById(`chart-btn-${m}`);
+          if (b) b.classList.toggle(`active`, m === appState.chartMode);
+        });
+        [`report`, `meteo`, `nominatim`].forEach(function (v) {
+          const b = document.getElementById(`log-tab-${v}`);
+          if (b) b.classList.toggle(`active`, v === appState.logView);
+        });
+
+        updatePresetChipHighlight();
+        initVectorMap();
+        executeFetchWeather();
+
+        if (typeof lucide !== `undefined` && typeof lucide.createIcons === `function`) {
+          lucide.createIcons();
+        }
+        if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+          window.notebookAppApi.notifyAppReady();
+        }
+      }
+
+      if (document.readyState === `loading`) {
+        document.addEventListener(`DOMContentLoaded`, initApp);
+      } else {
+        initApp();
+      }
+    })();
+  </script>
+</body>
+</html>
