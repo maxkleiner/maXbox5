@@ -856,7 +856,7 @@
     <header class="page-header">
       <div>
         <h1 class="page-title">Open-Meteo Weather Station maXboxJS</h1>
-        <p class="page-subtitle">Real-time WMO surface telemetry, barometric sea-level pressure diagnostics, 7-day forecast analytics, and Nominatim reverse geocoding across 30 global stations or custom coordinates.</p>
+        <p class="page-subtitle">Real-time WMO surface telemetry, barometric sea-level pressure diagnostics, 7-day forecast analytics, and Nominatim reverse geocoding across 30 global stations or custom coordinates V2.4.</p>
       </div>
     </header>
 
@@ -1565,6 +1565,7 @@
       let nomData = null;
       let meteoError = null;
       let nomError = null;
+      const t0 = performance.now();
 
       const fetchWithTimeout = async (url, ms) => {
         const controller = new AbortController();
@@ -1608,9 +1609,10 @@
       renderNominatimPanel(nomData, nomError);
       buildFormattedLog(meteoData, nomData, meteoError, nomError);
       renderLogContent();
+      const elapsedMs = Math.round(performance.now() - t0);
 
       if (!meteoError) {
-        setApiBadge(`Live Open-Meteo API`, `cyan`);
+        setApiBadge(`Live Open-Meteo API ${elapsedMs} ms`, `cyan`);
         setValidationMessage(`Live telemetry resync: ${formatCoordLabel(lat, lon)} surface pressure_msl verified.`, `success`);
       } else {
         setApiBadge(`Offline Preview (API Unreachable)`, `amber`);
