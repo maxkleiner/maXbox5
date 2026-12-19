@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="artifact-type" content="dashboard">
   <meta name="design-style" content="aurora">
-  <title>Open-Meteo Weather Station — Live Telemetry &amp; 7-Day Forecast</title>
+  <title>Open-Meteo Weather Station mX52 — Live Telemetry &amp; 7-Day Forecast</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -924,7 +924,7 @@
     <header class="station-header">
       <div>
         <h1 class="page-title">Open-Meteo Weather Station maXboxJS</h1>
-        <p class="page-subtitle">Real-time WMO surface telemetry, barometric sea-level pressure diagnostics, 7-day forecast analytics, and Nominatim reverse geocoding across 30 global stations or custom coordinates V2.6.</p>
+        <p class="page-subtitle">Real-time WMO surface telemetry, barometric sea-level pressure diagnostics, 7-day forecast analytics, and Nominatim reverse geocoding across 40 global stations or custom coordinates V2.6.</p>
       </div>
       
       <section class="city-search-box" aria-label="Direct city search via Nominatim forward geocoding">
@@ -955,7 +955,7 @@
     <section class="controls-panel" aria-label="Station Coordinates and Controls">
       <div class="controls-row">
         <div class="field-group">
-          <label class="field-label" for="city-select">Station Preset (30 Global Cities)</label>
+          <label class="field-label" for="city-select">Station Preset (40 Global Cities)</label>
           <select id="city-select" class="control-select" onchange="onPresetChange()"></select>
         </div>
         <div class="field-group">
@@ -990,13 +990,13 @@
       <div class="preset-strip-wrap">
         <div class="preset-strip-header">
           <span class="data-label">Quick Station Index</span>
-          <span class="data-label" id="station-count-label">30 stations loaded</span>
+          <span class="data-label" id="station-count-label">40 stations loaded</span>
         </div>
         <div class="preset-chips" id="preset-chips"></div>
       </div>
 
       <div id="validation-banner" class="inline-feedback" role="status" aria-live="polite">
-        <span id="validation-text">Ready. Select one of the 30 global stations, enter custom coordinates, or click on the global map.</span>
+        <span id="validation-text">Ready. Select one of the 40 global stations, enter custom coordinates, or click on the global map.</span>
         <span class="status-chip is-cyan" id="api-status-badge">Initializing station…</span>
       </div>
     </section>
@@ -1039,6 +1039,7 @@
           <div class="kpi-header">
             <span class="data-label">Temperature (2m)</span>
             <i data-lucide="thermometer" aria-hidden="true"></i>
+            <span id="kpi-temp-range" class="status-chip">Today 6.7° /0.4°</span> 
           </div>
           <div class="kpi-value" id="kpi-temp">-- °C</div>
           <div class="kpi-sub is-cyan" id="kpi-condition">Condition: --</div>
@@ -1084,7 +1085,7 @@
         <div class="panel-header">
           <div>
             <h2 class="section-heading">Global Station Map</h2>
-            <p class="section-sub">Click any of the 30 station markers or click any landmass/ocean coordinate to query live weather.</p>
+            <p class="section-sub">Click any of the 40 station markers or click any landmass/ocean coordinate to query live weather.</p>
           </div>
           <span class="status-chip is-cyan" id="map-coord-chip">46.9480, 7.4500</span>
         </div>
@@ -1258,8 +1259,18 @@
       { id: `santiago`, name: `Santiago`, country: `Chile`, lat: -33.4489, lon: -70.6693, approxElev: 570 },
       { id: `cologne`, name: `Cologne`, country: `Germany`, lat: 50.9375, lon: 6.9603, approxElev: 53 },
       { id: `irkutsk`, name: `Irkutsk`, country: `Russia`, lat: 52.2869, lon: 104.3050, approxElev: 440 },
-      { id: `auckland`, name: `Auckland`, country: `New Zealand`, lat: -36.8485, lon: 174.7633, approxElev: 26 }
-    ];
+      { id: `auckland`, name: `Auckland`, country: `New Zealand`, lat: -36.8485, lon: 174.7633, approxElev: 26 },
+      { id: `hanoi`, name: `Hanoi`, country: `Vietnam`, lat: 21.0283, lon: 105.8540, approxElev: 11 },
+      { id: `nuuk`, name: `Nuuk`, country: `Greenland`, lat: 64.1767, lon: -51.7361, approxElev: 27 },
+      { id: `svalbard`, name: `Svalbard`, country: `Norway`, lat: 78.7500, lon: 20.3500, approxElev: 98 },
+      { id: `klagenfurt`, name: `Klagenfurt`, country: `Austria`, lat: 46.6239, lon: 14.3077, approxElev: 448 },
+      { id: `kramatorsk`, name: `Kramatorsk`, country: `Ukraine`, lat: 48.7389, lon: 37.5844, approxElev: 106 },
+      { id: `reykjavik`, name: `Reykjavík`, country: `Iceland`, lat: 64.1466, lon: -21.9426, approxElev: 14 },
+      { id: `stanley_tasmania`, name: `Stanley`, country: `Tasmania`, lat: -40.7634, lon: 145.2967, approxElev: 12 },
+      { id: `almaty`, name: `Almaty`, country: `Kazakhstan`, lat: 43.2220, lon: 76.8512, approxElev: 835 },
+      { id: `iqaluit`, name: `Nunavut/Iqaluit`, country: `Canada`, lat: 63.7467, lon: -68.5170, approxElev: 34 },
+      { id: `whitehorse`, name: `Yukon / Whitehorse`, country: `Canada`, lat: 60.7212, lon: -135.0568, approxElev: 706 }
+      ];
 
     const WMO_CODES = [
       { code: 0, label: `Clear Sky`, emoji: `☀️`, cat: `clear`, pascal: `#$2600#$FE0F` },
@@ -1303,13 +1314,21 @@
       presetId: `bern`,
       tempUnit: `C`,
       activeLogTab: `report`,
+      meteoPayload: null,
+      nominatimPayload: null,
+      currentTelemetry: null,
       lastMeteoJson: null,
       lastNominatimJson: null,
       lastReportText: ``,
       lastMeteoUrl: ``,
       lastNominatimUrl: ``,
       activeWmoCode: null,
-      isOfflineFallback: false
+      isOfflineFallback: false,
+      isSimulated: false,
+      mapInstance: null,
+      activeMarker: null,
+      presetMarkers: [],
+      chartInstance: null
     };
 
     let mapInstance = null;
@@ -1586,7 +1605,7 @@
       //updateMapMarker(lat, lon, st.name, true);-->
   
       persistAppState();
-      //fetchStationData(); 
+      fetchStationData(); 
       appState.meteoPayload = meteoData;
       appState.nominatimPayload = nomData;
       const heroName = document.getElementById(`hero-station-name`);
@@ -1600,10 +1619,14 @@
       const placeEl = document.getElementById(`geo-place`);
       placeEl.value = `custom`
       heroName.textContent = 'maxland'
+      onCustomCoordInput()
+      //const lonInput = document.getElementById(`input-lon`);
+      //lonInput.value = lonInput.value+1;
       //fetchStationData(); 
       //station-name.value = 'maxland'
       //renderAllTelemetry();    ---> renderWeatherTelemetry();
       //renderWeatherTelemetry();
+      //onCustomCoordInput();
     }
     
     function renderAllTelemetry() {
@@ -1653,9 +1676,9 @@
       if (kTemp) kTemp.textContent = formatTemp(cur.temperature_2m);
       if (kTempUnit) kTempUnit.textContent = `°${appState.unit}`;
       if (kTempCond) kTempCond.textContent = `Condition: ${wmo.emoji} ${wmo.desc}`;
-      if (kTempRange && m.daily && m.daily.temperature_2m_min && m.daily.temperature_2m_max) {
-        kTempRange.textContent = `Today ${formatTemp(m.daily.temperature_2m_min[0])}° / ${formatTemp(m.daily.temperature_2m_max[0])}°`;
-      }
+      //if (kTempRange && m.daily && m.daily.temperature_2m_min && m.daily.temperature_2m_max) {
+        //kTempRange.textContent = `Today ${formatTemp(m.daily.temperature_2m_min[0])}° / ${formatTemp(m.daily.temperature_2m_max[0])}°`;
+      //}
 
       // KPI 2: Wind
       const kWind = document.getElementById(`kpi-wind`);
@@ -1800,6 +1823,8 @@
       if (val === `custom`) {
         appState.selectedStationId = `custom`;
         syncActiveStationHighlight();
+        //const lonInput = document.getElementById(`input-lon`);
+        //lonInput.value = lonInput.value+1;
         return;
       }
       selectStationById(val);
@@ -1819,6 +1844,8 @@
         appState.lon = lon;
         updateMapMarker(lat, lon, `Custom Point`, false);
       }
+        //const lonInput = document.getElementById(`input-lon`);
+        //lonInput.value = lonInput.value+1;
     }
     
     async function handleCitySearch(event) {
@@ -1866,10 +1893,15 @@
             const shortName = item.display_name.split(`,`).slice(0, 2).join(`,`);
             chip.textContent = `${idx + 1}. ${shortName}`;
             chip.onclick = function() {
-              loadWeatherAndGeocoding(Number(item.lat), Number(item.lon), shortName, `custom`);
+                loadWeatherAndGeocoding(Number(item.lat), Number(item.lon), shortName, `custom`);
+              //loadWeatherAndGeocoding(Number(item.lat), Number(item.lon), shortName, `custom`);
+                //fetchStationData(); 
             };
             candContainer.appendChild(chip);
           });
+          //onCustomCoordInput()
+          //const chipsWrap = document.getElementById(`preset-chips`);
+          //chipsWrap.innerHTML = ``;
         }
 
     //PRESET_STATIONS --> STATIONS    
@@ -1886,6 +1918,10 @@
       } finally {
         if (btn) btn.disabled = false;
       }
+       //const lonInput = document.getElementById(`input-lon`);
+       //lonInput.value = lonInput.value+1;
+       //document.activeElement.blur();
+       //document.getElementById('preset-chips').blur();
     }
 
 
@@ -2020,6 +2056,10 @@
         setValidationMessage(`Invalid coordinates: Latitude must be between -90 and 90, Longitude between -180 and 180.`, `error`);
         return;
       }
+      
+      //const lonInput = document.getElementById(`input-lon`);
+      //lonInput.value = lonInput.value++;
+      //lonInput.value = lonInput.value--;
 
       appState.lat = lat;
       appState.lon = lon;
@@ -2093,6 +2133,7 @@
       buildFormattedLog(meteoData, nomData, meteoError, nomError);
       renderLogContent();
       const elapsedMs = Math.round(performance.now() - t0);
+      //lonInput.value = lonInput.value+1;
 
       if (!meteoError) {
         setApiBadge(`Live Open-Meteo API ${elapsedMs} ms`, `cyan`);
@@ -2104,11 +2145,21 @@
 
       if (btnFetch) btnFetch.disabled = false;
       persistAppState();
+      //const lonInput = document.getElementById(`input-lon`);
+      //lonInput.value = lonInput.value+1;
+    }
+    
+    function convertTemp(tempC) {
+      if (appState.tempUnit === `F`) {
+        return Number(((tempC * 9) / 5 + 32).toFixed(1));
+      }
+      return Number(tempC.toFixed(1));
     }
 
     function renderWeatherTelemetry(data) {
       if (!data || !data.current) return;
       const cur = data.current;
+      appState.currentTelemetry = data;
 
       // Resolve surface_pressure and pressure_msl from current, with hourly fallback if omitted
       let surfPressure = cur.surface_pressure;
@@ -2144,8 +2195,23 @@
       // Temperature KPI
       const kpiTemp = document.getElementById(`kpi-temp`);
       const kpiCond = document.getElementById(`kpi-condition`);
+      const kTempRange = document.getElementById(`kpi-temp-range`);
       if (kpiTemp) kpiTemp.textContent = `${formatTemp(cur.temperature_2m)} ${formatTempUnit()}`;
       if (kpiCond) kpiCond.textContent = `Condition: ${wmoInfo.label} ${wmoInfo.emoji}`;
+      //if (kTempRange && meteoData.daily && meteoData.daily.temperature_2m_min && meteoData.daily.temperature_2m_max) {
+       // kTempRange.textContent = `Today ${formatTemp(meteoData.daily.temperature_2m_min[0])}° / ${formatTemp(meteoData.daily.temperature_2m_max[0])}°`;
+       //} 
+      if (kTempRange && cur && cur.temperature_2m_min && cur.temperature_2m_max) {
+        kTempRange.textContent = `Today ${formatTemp(cur.temperature_2m_min[0])}° / ${formatTemp(cur.temperature_2m_max[0])}°`;
+       } 
+      //const todayMax = convertTemp(data.daily[0].tMaxC);
+      //const todayMin = convertTemp(data.daily[0].tMinC);
+      const maxC = data.daily.temperature_2m_max || [];
+      const minC = data.daily.temperature_2m_min || [];
+      //setText(`kpi-temp-range`, `Temperature (2m) · Today ${maxC}° / ${minC}°`);
+      kTempRange.textContent = `Today ${formatTemp(minC)}° / ${formatTemp(maxC)}°`;
+      //kTempRange.textContent = `Today ${formatTemp(minC)}° / ${formatTemp(data.daily.temperature_2m_max)}°`;
+    
 
       // Wind KPI
       const kpiWind = document.getElementById(`kpi-wind`);
@@ -2638,6 +2704,7 @@
       });
       mapInstance.attributionControl.setPrefix(false);
       mapInstance.attributionControl.addAttribution(`Boundaries: Natural Earth (public domain)`);
+      appState.mapInstance = mapInstance;
 
       const landFill = getCssToken(`--surface-container-high`);
       const borderStroke = getCssToken(`--outline`);
@@ -2673,6 +2740,7 @@
               selectStationById(st.id);
             });
             stationMarkers.push(marker);
+            appState.presetMarkers.push({ id: st.id, marker });
           });
 
           updateMapMarker(appState.lat, appState.lon, STATIONS.find(s => s.id === appState.selectedStationId)?.name || `Station`, false);
@@ -2681,6 +2749,15 @@
         .catch(() => {
           updateMapMarker(appState.lat, appState.lon, `Bern`, false);
         });
+        
+        /*appState.activeMarker = L.circleMarker([st.lat, st.lon], {
+        // appState.activeMarker = L.circleMarker([appState.lat, appState.lon], {
+        radius: 9,
+        color: bgColor,
+        fillColor: primaryColor,
+        fillOpacity: 1,
+        weight: 2.5
+        }).addTo(mapInstance);     //*/
         
      /* PRESET_STATIONS.forEach(st => {
         const marker = L.circleMarker([st.lat, st.lon], {
@@ -2713,6 +2790,116 @@
         fetchStationData();
       });
     }
+    
+    // we use initVectorMap() {
+    function initMap() {
+      const mapEl = document.getElementById(`station-map`);
+      if (!mapEl || typeof L === `undefined`) return;
+
+      const map = L.map(`station-map`, {
+        center: [22, 10],
+        zoom: 2,
+        minZoom: 1,
+        maxZoom: 6,
+        scrollWheelZoom: false
+      });
+      map.attributionControl.addAttribution(`Boundaries: Natural Earth 50m (public domain)`);
+      appState.mapInstance = map;
+
+      const landFill = cssToken(`--surface-container-high`);
+      const borderStroke = cssToken(`--outline`);
+      const primaryColor = cssToken(`--primary`);
+      const sageColor = cssToken(`--tertiary`);
+      const bgColor = cssToken(`--background`);
+
+      fetch(`https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-50m.json`)
+        .then(r => r.json())
+        .then(topo => {
+          const geo = topojson.feature(topo, topo.objects.countries);
+          L.geoJSON(geo, {
+            style: {
+              fillColor: landFill,
+              fillOpacity: 1,
+              color: borderStroke,
+              weight: 0.7
+            }
+          }).addTo(map);
+          map.invalidateSize();
+        })
+        .catch(() => {
+          // Basemap fetch fallback
+        });
+
+      PRESET_STATIONS.forEach(st => {
+        const marker = L.circleMarker([st.lat, st.lon], {
+          radius: 5,
+          color: bgColor,
+          fillColor: sageColor,
+          fillOpacity: 0.9,
+          weight: 1.5
+        }).addTo(map);
+        marker.bindTooltip(`${st.name}, ${st.country}`);
+        marker.on(`click`, (e) => {
+          L.DomEvent.stopPropagation(e);
+          loadWeatherAndGeocoding(st.lat, st.lon, `${st.name}, ${st.country}`, st.id);
+        });
+        appState.presetMarkers.push({ id: st.id, marker });
+      });
+
+      appState.activeMarker = L.circleMarker([appState.lat, appState.lon], {
+        radius: 9,
+        color: bgColor,
+        fillColor: primaryColor,
+        fillOpacity: 1,
+        weight: 2.5
+      }).addTo(map);
+
+      map.on(`click`, (e) => {
+        const clickedLat = e.latlng.lat;
+        const clickedLon = e.latlng.lng;
+        loadWeatherAndGeocoding(clickedLat, clickedLon, `Map Coordinate`, `custom`);
+      });
+
+      setTimeout(() => map.invalidateSize(), 150);
+    }
+
+    function updateMapSelection(lat, lon, label) {
+      if (!appState.mapInstance || !appState.activeMarker) return;
+      appState.activeMarker.setLatLng([lat, lon]);
+      appState.activeMarker.bindPopup(`<strong>${label}</strong><br>${formatCoords(lat, lon)}`);
+      appState.activeMarker.bringToFront();
+      appState.mapInstance.flyTo([lat, lon], 3, { duration: 0.6 });
+    }
+
+    /* Hoisted UI Event Handlers */
+    function resetMapView() {
+      if (!appState.mapInstance) return;
+      appState.mapInstance.flyTo([22, 10], 2, { duration: 0.6 });
+    }
+    
+    function handlePresetChange(stationId) {
+      const st = PRESET_STATIONS.find(s => s.id === stationId);
+      if (!st) return;
+      const candEl = document.getElementById(`city-candidates`);
+      const feedEl = document.getElementById(`city-search-feedback`);
+      if (candEl) { candEl.innerHTML = ``; candEl.hidden = true; }
+      if (feedEl) feedEl.textContent = ``;
+      loadWeatherAndGeocoding(st.lat, st.lon, `${st.name}, ${st.country}`, st.id);
+    }
+
+    function handleCustomCoordsQuery() {
+      const latEl = document.getElementById(`lat-input`);
+      const lonEl = document.getElementById(`lon-input`);
+      if (!latEl || !lonEl) return;
+      const lat = Number(latEl.value);
+      const lon = Number(lonEl.value);
+      if (Number.isNaN(lat) || Number.isNaN(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) {
+        setStatus(`error`, `Invalid Coordinates`, `Latitude must be between -90° and 90°, and Longitude between -180° and 180°.`);
+        return;
+      }
+      loadWeatherAndGeocoding(lat, lon, `Custom Coordinate`, `custom`);
+    }
+
 
     async function initApp() {
       if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
@@ -2754,9 +2941,12 @@
       if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
         window.notebookAppApi.notifyAppReady();
       }
+      //document.getElementById(`input-lon`);
+      //lonInput.value = lonInput.value+1;
     }
-
+    //const lonInput = document.getElementById(`input-lon`);
+    //lonInput.value = lonInput.value+1;
     document.addEventListener(`DOMContentLoaded`, initApp);
   </script>
-</body>
+ </body>
 </html>
