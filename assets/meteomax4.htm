@@ -1098,7 +1098,7 @@
             <p class="section-sub">Click any of the 42 station markers or click any landmass/ocean coordinate to query live weather.</p>
           </div>
           <span class="status-chip is-cyan" id="map-coord-chip">46.9480, 7.4500</span>
-          //<span class="cyan-chip" id="map-active-badge">Future </span>//
+          //<span class="cyan-chip" id="map-active-badge">future </span>//
         </div>
         <div id="station-map" role="application" aria-label="Interactive global weather station map"></div>
         <div class="map-footer-bar">
@@ -1239,6 +1239,7 @@
 
   <api-shim></api-shim>
 
+  //42 Stations V2.6
   <script>
     const STATIONS = [
       { id: `bern`, name: `Bern`, country: `Switzerland`, lat: 46.9480, lon: 7.4500, approxElev: 542 },
@@ -1282,7 +1283,9 @@
       { id: `iqaluit`, name: `Nunavut/Iqaluit`, country: `Canada`, lat: 63.7467, lon: -68.5170, approxElev: 34 },
       { id: `whitehorse`, name: `Yukon / Whitehorse`, country: `Canada`, lat: 60.7212, lon: -135.0568, approxElev: 706 },
       { id: `ulanqab`, name: `Ulanqab`, country: `China`, lat: 40.9903, lon: 113.1315, approxElev: 1369 },
-      { id: `havana`, name: `Havana`, country: `Cuba`, lat: 23.1353, lon: 82.3590, approxElev: 12 }
+      { id: `havana`, name: `Havana`, country: `Cuba`, lat: 23.113592, lon: -82.366592, approxElev: 12 },
+      { id: `madrid`, name: `Madrid`, country: `Spain`, lat: 40.4168, lon: -3.7035, approxElev: 666 }
+     
       ];
      
     const WMO_CODES = [
@@ -2160,6 +2163,7 @@
       persistAppState();
       //const lonInput = document.getElementById(`input-lon`);
       //lonInput.value = lonInput.value+1;
+      myremoveFocus();
     }
     
     function convertTemp(tempC) {
@@ -2167,6 +2171,18 @@
         return Number(((tempC * 9) / 5 + 32).toFixed(1));
       }
       return Number(tempC.toFixed(1));
+    }
+    
+    function myremoveFocus() {
+      var element = document.getElementById(`city-select`);
+      element.classList.remove(`.preset-chip`);
+      //element.classList.remove(`chips`);
+      const select = document.getElementById(`city-select`);
+      //if (select) select.value = appState.selectedStationId;
+      /* document.getelementById(`chips`).forEach(chip => {
+         chip.classList.remove(`active`);
+        //}
+      }); */
     }
 
     function renderWeatherTelemetry(data) {
@@ -2732,6 +2748,51 @@
         tbody.appendChild(tr);
       });
     }
+    
+    function getCssVar(name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    }
+    
+    // we use updatemapmarker!
+    function updateMapMarkers(rec) {
+      if (!state.map || !state.markersLayer || typeof L === `undefined`) return;
+      state.markersLayer.clearLayers();
+      if (state.activeRingLayer) {
+        state.map.removeLayer(state.activeRingLayer);
+        state.activeRingLayer = null;
+      }
+
+      const cyan = getCssVar(`--primary`);
+      const sage = getCssVar(`--tertiary`);
+      const outline = getCssVar(`--background`);
+
+      STATIONS.forEach(st => {
+        const isActive = st.id === state.activeStationId;
+        const marker = L.circleMarker([st.lat, st.lon], {
+          radius: isActive ? 7 : 4.5,
+          color: outline,
+          weight: isActive ? 2 : 1.2,
+          fillColor: isActive ? cyan : sage,
+          fillOpacity: isActive ? 1 : 0.85
+        });
+        marker.bindTooltip(`${st.city} (${st.country})`, { direction: `top` });
+        marker.on(`click`, e => {
+          L.DomEvent.stopPropagation(e);
+          selectPresetStation(st.id);
+        });
+        marker.addTo(state.markersLayer);
+      });
+
+      state.activeRingLayer = L.circleMarker([rec.lat, rec.lon], {
+        radius: 13,
+        color: cyan,
+        weight: 1.5,
+        fillColor: cyan,
+        fillOpacity: 0.16,
+        interactive: false
+      }).addTo(state.map);
+    }
+
 
     function updateMapMarker(lat, lon, label, flyToStation) {
       const mapLbl = document.getElementById(`map-station-label`);
@@ -2777,6 +2838,10 @@
       const borderStroke = getCssToken(`--outline`);
       const markerCyan = getCssToken(`--primary`);
       const markerBorder = getCssToken(`--background`);
+      const landBorder = getCssVar(`--outline`);
+      //const bgColor = getcssToken(`--background`);
+      //const primaryColor = cssToken(`--primary`);
+
 
       fetch(`https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-50m.json`)
         .then(r => r.json())
@@ -2785,9 +2850,12 @@
             const geo = topojson.feature(topo, topo.objects.countries);
             L.geoJSON(geo, {
               style: {
+                //radius: 5,
                 fillColor: landFill,
+                //fillColor: markerCyan,
                 fillOpacity: 1,
                 color: borderStroke,
+                color: landBorder,
                 weight: 0.7
               }
             }).addTo(mapInstance);
@@ -2797,9 +2865,11 @@
             const marker = L.circleMarker([st.lat, st.lon], {
               radius: 5,
               color: markerBorder,
+              //color: bgColor,
+              //fillColor: primaryColor,
               fillColor: markerCyan,
               fillOpacity: 0.9,
-              weight: 1.5
+              weight: 2.5
             }).addTo(mapInstance);
             marker.bindTooltip(`${st.name} (${st.country})`);
             marker.on(`click`, function (ev) {
@@ -2817,8 +2887,23 @@
           updateMapMarker(appState.lat, appState.lon, `Bern`, false);
         });
         
-        /*appState.activeMarker = L.circleMarker([st.lat, st.lon], {
+       /* const activeMarker = L.circleMarker([st.lat, st.lon], {
         // appState.activeMarker = L.circleMarker([appState.lat, appState.lon], {
+        radius: 9,
+        color: bgColor,
+        fillColor: primaryColor,
+        fillOpacity: 1,
+        weight: 2.5
+        }).addTo(mapInstance);     //*/
+       /* activeMarker.bindTooltip(`${st.name} (${st.country})`);
+        activeMarker.on(`click`, function (ev) {
+           if (ev.originalEvent) ev.originalEvent.stopPropagation();
+              selectStationById(st.id);
+        }); */
+        //stationMarkers.push(activeMarker);
+        //appState.presetMarkers.push({ id: st.id, activeMarker });     */
+        
+       /* appState.activeMarker = L.circleMarker([appState.lat, appState.lon], {
         radius: 9,
         color: bgColor,
         fillColor: primaryColor,
@@ -2855,7 +2940,24 @@
         syncActiveStationHighlight();
         updateMapMarker(lat, lon, `Map Click Point`, false);
         fetchStationData();
-      });
+      });    //*/
+      appState.activeMarker = L.circleMarker([appState.lat, appState.lon], {
+      //const activeMarker = L.circleMarker([appState.lat, appState.lon], {
+        radius: 5,
+        color: bgColor,
+        fillColor: primaryColor,
+        fillOpacity: 1,
+        weight: 2.5
+      }).addTo(mapInstance);  //*/
+      btn-fetch.click()
+      //myremoveFocus();
+
+      /*map.on(`click`, (e) => {
+        const clickedLat = e.latlng.lat;
+        const clickedLon = e.latlng.lng;
+        //loadWeatherAndGeocoding(clickedLat, clickedLon, `Map Coordinate`, `custom`);
+        fetchStationData();
+      }); //*/
     }
     
     // we use initVectorMap() {
