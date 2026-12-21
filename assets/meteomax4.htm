@@ -556,6 +556,15 @@
       gap: var(--space-lg);
       align-items: stretch;
     }
+    
+    /* Map Container */
+    .map-shell {
+      position: relative;
+      border-radius: var(--rounded);
+      overflow: hidden;
+      border: var(--hairline);
+      background-color: var(--background);
+    }
 
     /* Leaflet Vector Map Container */
     #station-map {
@@ -572,7 +581,8 @@
       background: var(--background);
       font-family: var(--font-body);
     }
-    .leaflet-popup-content-wrapper, .leaflet-popup-tip {
+    .leaflet-popup-content-wrapper,
+    .leaflet-popup-tip {
       background: var(--surface-container-high);
       color: var(--on-surface);
       border: var(--hairline-strong);
@@ -924,7 +934,7 @@
     <header class="station-header">
       <div>
         <h1 class="page-title">Open-Meteo Weather Station maXboxJS</h1>
-        <p class="page-subtitle">Real-time WMO surface telemetry, barometric sea-level pressure diagnostics, 7-day forecast analytics, and Nominatim reverse geocoding across 40 global stations or custom coordinates V2.6.</p>
+        <p class="page-subtitle">Real-time WMO surface telemetry, barometric sea-level pressure diagnostics, 7-day forecast analytics, and Nominatim reverse geocoding across 42 global stations or custom coordinates V2.6.</p>
       </div>
       
       <section class="city-search-box" aria-label="Direct city search via Nominatim forward geocoding">
@@ -955,7 +965,7 @@
     <section class="controls-panel" aria-label="Station Coordinates and Controls">
       <div class="controls-row">
         <div class="field-group">
-          <label class="field-label" for="city-select">Station Preset (40 Global Cities)</label>
+          <label class="field-label" for="city-select">Station Preset (42 Global Cities)</label>
           <select id="city-select" class="control-select" onchange="onPresetChange()"></select>
         </div>
         <div class="field-group">
@@ -990,13 +1000,13 @@
       <div class="preset-strip-wrap">
         <div class="preset-strip-header">
           <span class="data-label">Quick Station Index</span>
-          <span class="data-label" id="station-count-label">40 stations loaded</span>
+          <span class="data-label" id="station-count-label">42 stations loaded</span>
         </div>
         <div class="preset-chips" id="preset-chips"></div>
       </div>
 
       <div id="validation-banner" class="inline-feedback" role="status" aria-live="polite">
-        <span id="validation-text">Ready. Select one of the 40 global stations, enter custom coordinates, or click on the global map.</span>
+        <span id="validation-text">Ready. Select one of the 42 global stations, enter custom coordinates, or click on the global map.</span>
         <span class="status-chip is-cyan" id="api-status-badge">Initializing station…</span>
       </div>
     </section>
@@ -1085,14 +1095,15 @@
         <div class="panel-header">
           <div>
             <h2 class="section-heading">Global Station Map</h2>
-            <p class="section-sub">Click any of the 40 station markers or click any landmass/ocean coordinate to query live weather.</p>
+            <p class="section-sub">Click any of the 42 station markers or click any landmass/ocean coordinate to query live weather.</p>
           </div>
           <span class="status-chip is-cyan" id="map-coord-chip">46.9480, 7.4500</span>
+          //<span class="cyan-chip" id="map-active-badge">Future </span>//
         </div>
         <div id="station-map" role="application" aria-label="Interactive global weather station map"></div>
         <div class="map-footer-bar">
           <span>Active Marker: <strong id="map-station-label">Bern</strong></span>
-          <span>Natural Earth 50m Vector Basemap</span>
+          <span>Leaflet Natural Earth 50m Vector Basemap</span>
         </div>
       </div>
 
@@ -1269,9 +1280,11 @@
       { id: `stanley_tasmania`, name: `Stanley`, country: `Tasmania`, lat: -40.7634, lon: 145.2967, approxElev: 12 },
       { id: `almaty`, name: `Almaty`, country: `Kazakhstan`, lat: 43.2220, lon: 76.8512, approxElev: 835 },
       { id: `iqaluit`, name: `Nunavut/Iqaluit`, country: `Canada`, lat: 63.7467, lon: -68.5170, approxElev: 34 },
-      { id: `whitehorse`, name: `Yukon / Whitehorse`, country: `Canada`, lat: 60.7212, lon: -135.0568, approxElev: 706 }
+      { id: `whitehorse`, name: `Yukon / Whitehorse`, country: `Canada`, lat: 60.7212, lon: -135.0568, approxElev: 706 },
+      { id: `ulanqab`, name: `Ulanqab`, country: `China`, lat: 40.9903, lon: 113.1315, approxElev: 1369 },
+      { id: `havana`, name: `Havana`, country: `Cuba`, lat: 23.1353, lon: 82.3590, approxElev: 12 }
       ];
-
+     
     const WMO_CODES = [
       { code: 0, label: `Clear Sky`, emoji: `☀️`, cat: `clear`, pascal: `#$2600#$FE0F` },
       { code: 1, label: `Mainly Clear`, emoji: `🌤️`, cat: `clear`, pascal: `#$D83C#$DF24#$FE0F` },
@@ -2206,10 +2219,13 @@
        } 
       //const todayMax = convertTemp(data.daily[0].tMaxC);
       //const todayMin = convertTemp(data.daily[0].tMinC);
-      const maxC = data.daily.temperature_2m_max || [];
-      const minC = data.daily.temperature_2m_min || [];
+      //const maxC = data.daily.temperature_2m_max || [];
+      //const minC = data.daily.temperature_2m_min || [];
+      const maxC = data.daily.temperature_2m_max[0];
+      const minC = data.daily.temperature_2m_min[0];
+      kTempRange.textContent = `Today ${maxC}°/${formatTemp(minC)}°`;
       //setText(`kpi-temp-range`, `Temperature (2m) · Today ${maxC}° / ${minC}°`);
-      kTempRange.textContent = `Today ${formatTemp(minC)}° / ${formatTemp(maxC)}°`;
+      //kTempRange.textContent = `Today ${formatTemp(minC)}° / ${formatTemp(maxC)}°`;
       //kTempRange.textContent = `Today ${formatTemp(minC)}° / ${formatTemp(data.daily.temperature_2m_max)}°`;
     
 
@@ -2255,6 +2271,9 @@
           kpiPressDelta.textContent = `MSL: -- hPa | Δ Sea-level: --`;
         }
       }
+      
+      //setEl(`map-active-badge`, `${rec.city} (${rec.lat.toFixed(2)}, ${rec.lon.toFixed(2)})`);
+      //setEl(`decoder-active-chip`, `Active Code: ${rec.wmo} / OWM ${rec.owmId} (${rec.condition})`)
 
       // Active WMO indicator
       const wmoRef = document.getElementById(`wmo-active-ref`);
@@ -2480,6 +2499,54 @@
         }
       });
     }
+    
+    function renderHeroAndKpis(rec) {
+      const setEl = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = val;
+      };
+
+      setEl(`hero-emoji`, rec.icon);
+      setEl(`hero-wmo-badge`, `WMO ${rec.wmo}`);
+      setEl(`hero-owm-badge`, `OWM ID ${rec.owmId} · ${rec.condition}`);
+      setEl(`hero-station-title`, `${rec.city}, ${rec.country}`);
+      setEl(`hero-station-address`, rec.displayName);
+
+      setEl(`spec-coords`, `${formatCoord(rec.lat, `N`, `S`)}, ${formatCoord(rec.lon, `E`, `W`)}`);
+      setEl(`spec-elev`, `${rec.elev} m a.s.l.`);
+      setEl(`spec-tz`, rec.tz);
+      setEl(`spec-obs-time`, rec.obsTime);
+
+      const today = rec.daily[0];
+      setEl(`kpi-temp-val`, formatTemp(rec.temp));
+      setEl(`kpi-temp-range`, `Today ${formatTemp(today.hi, false)} / ${formatTemp(today.lo, false)}`);
+      setEl(`kpi-temp-sub`, `Feels like ${formatTemp(rec.feelsLike)} · Dew point ${formatTemp(rec.dewPoint)}`);
+
+      setEl(`kpi-wind-val`, formatWind(rec.wind));
+      setEl(`kpi-wind-sub`, `Bearing: ${rec.deg}° (${degToCompass(rec.deg)}) · Gusts ${formatWind(rec.gust)}`);
+      const needle = document.getElementById(`wind-needle`);
+      if (needle) needle.style.transform = `rotate(${rec.deg}deg)`;
+
+      setEl(`kpi-hum-val`, `${rec.rh} %`);
+      setEl(`kpi-clouds-sub`, `Cloud cover ${rec.clouds}%`);
+      const humFill = document.getElementById(`humidity-fill`);
+      if (humFill) humFill.style.width = `${rec.rh}%`;
+      const satDesc = rec.rh >= 80 ? `High moisture saturation` : rec.rh >= 55 ? `Moderate atmospheric moisture` : `Dry boundary layer`;
+      setEl(`kpi-hum-sub`, satDesc);
+
+      setEl(`kpi-press-val`, `${rec.surfacePress.toFixed(1)} hPa`);
+      setEl(`kpi-press-trend`, `24h: ${rec.trend >= 0 ? `+` : ``}${rec.trend.toFixed(1)} hPa`);
+      setEl(`kpi-press-sub`, `MSL: ${rec.msl.toFixed(1)} hPa | Δ ${rec.deltaPress.toFixed(1)} hPa`);
+
+      setEl(`map-active-badge`, `${rec.city} (${rec.lat.toFixed(2)}, ${rec.lon.toFixed(2)})`);
+      setEl(`decoder-active-chip`, `Active Code: ${rec.wmo} / OWM ${rec.owmId} (${rec.condition})`);
+
+      const latIn = document.getElementById(`lat-input`);
+      const lonIn = document.getElementById(`lon-input`);
+      if (latIn) latIn.value = rec.lat.toFixed(4);
+      if (lonIn) lonIn.value = rec.lon.toFixed(4);
+    }
+
 
     function renderNominatimPanel(nomData, nomError) {
       const statusChip = document.getElementById(`geo-status-chip`);
@@ -2898,6 +2965,23 @@
         return;
       }
       loadWeatherAndGeocoding(lat, lon, `Custom Coordinate`, `custom`);
+    }
+    
+    function applyApiKeyConfig() {
+      const input = document.getElementById(`owm-appid-input`);
+      if (!input) return;
+      const val = input.value.trim();
+      state.apiKey = val || `owm_demo_onecall_30`;
+      if (state.activeRecord) {
+        if (state.logHistory[0]) {
+          state.logHistory[0].endpoint = `GET api.openweathermap.org/data/3.0/onecall?lat=${state.activeRecord.lat.toFixed(4)}&lon=${state.activeRecord.lon.toFixed(4)}&appid=${state.apiKey}&units=metric`;
+          state.logHistory[0].report = buildFormattedReport(state.activeRecord);
+        }
+        renderLogViewer();
+      }
+      toggleConfigDrawer();
+      setStatus(`Updated OpenWeatherMap appid label in request signatures.`);
+      persistAppState();
     }
 
 
