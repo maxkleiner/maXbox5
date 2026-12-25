@@ -1937,8 +1937,9 @@
         const top = results[0];
         if (feedback) feedback.textContent = `Resolved ${results.length} match${results.length > 1 ? `es` : ``}. Active: ${top.display_name}`;
         appState.shortname = feedback.textContent;
+        appState.isNominatim = true;
         //appState.shortname = results[0];
-        if (results.length > 1 && candContainer) {
+        if (results.length >= 1 && candContainer) {
           candContainer.hidden = false;
           //initVectorMap();
           results.slice(0, 4).forEach((item, idx) => {
@@ -1956,6 +1957,7 @@
                 //chip.textContent = appState.shortname;
                 const heroName = document.getElementById(`hero-station-name`);
                 heroName.textContent = appState.shortname;
+                appState.shortname = chip.textContent;
                //initVectorMap() 
             };
             candContainer.appendChild(chip);
@@ -2182,7 +2184,7 @@
         heroName.textContent = appState.shortname;
         //alert("fetch station data async")
         appState.isNominatim = false;
-        alert(appState.shortname)
+        //alert(appState.shortname)
        }
       //const heroName = document.getElementById(`hero-station-name`);  
       //heroName.textContent = "maXland";  
@@ -2234,7 +2236,7 @@
       appState.lastNominatimJson = nomData || { error: nomError || `Unavailable` };
 
       renderWeatherTelemetry(meteoData);
-      renderNominatimPanel(nomData, nomError);
+      renderNominatimPanel(nomData, nomError);         //display
       buildFormattedLog(meteoData, nomData, meteoError, nomError);
       renderLogContent();
       const elapsedMs = Math.round(performance.now() - t0);
@@ -2252,7 +2254,7 @@
       persistAppState();
       //const lonInput = document.getElementById(`input-lon`);
       //lonInput.value = lonInput.value+1;
-      myremoveFocus();
+      //myremoveFocus();
       //heroName.textContent = appState.shortname;
       //alert("fetch station date")
     }
@@ -2702,6 +2704,15 @@
           statusChip.className = `status-chip is-amber`;
         }
       }
+      if (appState.isNominatim) {
+        const heroName = document.getElementById(`hero-station-name`);
+        heroName.textContent = appState.shortname;
+        //alert("fetch station data async")
+         //alert(appState.isNominatim)
+         appState.isNominatim = false;
+        //alert(appState.shortname)
+        //alert(appState.isNominatim)
+       }
     }
 
     function buildFormattedLog(meteoData, nomData, meteoError, nomError) {
