@@ -934,7 +934,7 @@
     <header class="station-header">
       <div>
         <h1 class="page-title">Open-Meteo Weather Station maXboxJS</h1>
-        <p class="page-subtitle">Real-time WMO surface telemetry, barometric sea-level pressure diagnostics, 7-day forecast analytics, and Nominatim reverse geocoding across 52 global stations or custom coordinates V2.7.</p>
+        <p class="page-subtitle">Real-time WMO surface telemetry, barometric sea-level pressure diagnostics, 7-day forecast analytics, and Nominatim reverse geocoding across 55 global stations or custom coordinates V2.7.</p>
       </div>
       
       <section class="city-search-box" aria-label="Direct city search via Nominatim forward geocoding">
@@ -965,7 +965,7 @@
     <section class="controls-panel" aria-label="Station Coordinates and Controls">
       <div class="controls-row">
         <div class="field-group">
-          <label class="field-label" for="city-select">Station Preset (52 Global Cities)</label>
+          <label class="field-label" for="city-select">Station Preset (55 Global Cities)</label>
           <select id="city-select" class="control-select" onchange="onPresetChange()"></select>
         </div>
         <div class="field-group">
@@ -1000,13 +1000,13 @@
       <div class="preset-strip-wrap">
         <div class="preset-strip-header">
           <span class="data-label">Quick Station Index</span>
-          <span class="data-label" id="station-count-label">52 stations loaded</span>
+          <span class="data-label" id="station-count-label">55 stations loaded</span>
         </div>
         <div class="preset-chips" id="preset-chips"></div>
       </div>
 
       <div id="validation-banner" class="inline-feedback" role="status" aria-live="polite">
-        <span id="validation-text">Ready. Select one of the 52 global stations, enter custom coordinates, or click on the global map.</span>
+        <span id="validation-text">Ready. Select one of the 55 global stations, enter custom coordinates, or click on the global map.</span>
         <span class="status-chip is-cyan" id="api-status-badge">Initializing station…</span>
       </div>
     </section>
@@ -1095,10 +1095,10 @@
         <div class="panel-header">
           <div>
             <h2 class="section-heading">Global Station Map</h2>
-            <p class="section-sub">Click any of the 52 station markers or click any landmass/ocean coordinate to query live weather.</p>
+            <p class="section-sub">Click any of the 55 station markers or click any landmass/ocean coordinate to query live weather.</p>
           </div>
           <span class="status-chip is-cyan" id="map-coord-chip">46.9480, 7.4500</span>
-          //<span class="cyan-chip" id="map-active-badge">future </span>//
+          //<span class="cyan-chip" id="map-active-badge">future zone</span>//
         </div>
         <div id="station-map" role="application" aria-label="Interactive global weather station map"></div>
         <div class="map-footer-bar">
@@ -1239,7 +1239,7 @@
 
   <api-shim></api-shim>
 
-  /*52 Stations V2.7 by maXboxJS*/
+  /*55 Stations V2.7 by maXboxJS*/
   <script>
     const PRESETS = 50;
     const STATIONS = [
@@ -1294,9 +1294,12 @@
       { id: `juneau`, name: `Juneau`, country: `Alaska`, lat: 58.3020, lon: -134.4197, approxElev: 11 }, //49
       { id: `tecina`, name: `Tecina`, country: `Spain`, lat: 28.0352, lon: -17.1872, approxElev: 111 }, //50
       { id: `turbo`, name: `Turbo`, country: `Colombia`, lat: 8.0953, lon: -76.7290, approxElev: 4 }, //51
-      { id: `k2`, name: `K2, Dafdar`, country: `China`, lat: 35.8817, lon: 76.5135, approxElev: 8518 } //52
+      { id: `triest`, name: `Triest`, country: `Italy`, lat: 45.6496, lon: 13.7773, approxElev: 18 }, //52
+      { id: `k2`, name: `K2, Dafdar`, country: `China`, lat: 35.8817, lon: 76.5135, approxElev: 8518 }, //53
+      { id: `aconcagua`, name: `Aconcagua`, country: `Argentinia`, lat: -32.6531, lon: -70.0120, approxElev: 6826 }, //54
+      { id: `vinson`, name: `Vinson Massif`, country: `Antarctica`, lat: -78.5254, lon: -85.6174, approxElev: 4850 } //55
    
-      ];
+      ];  // new geo location entries items dict      
      
     const WMO_CODES = [
       { code: 0, label: `Clear Sky`, emoji: `☀️`, cat: `clear`, pascal: `#$2600#$FE0F` },
@@ -1353,6 +1356,7 @@
       isOfflineFallback: false,
       isSimulated: false,
       isNominatim: false,
+      isChips: false,
       mapInstance: null,
       activeMarker: null,
       presetMarkers: [],
@@ -1565,6 +1569,7 @@
       if (presetId) appState.presetId = presetId;
       
       //appState.presetId = `maXland`
+      //alert(appState.label)
       
       //appstate -> persistappstate
       const latInput = document.getElementById(`input-lat`);
@@ -1576,6 +1581,10 @@
       if (latEl) latEl.value = appState.lat.toFixed(4);
       if (lonEl) lonEl.value = appState.lon.toFixed(4);
       if (selectEl) selectEl.value = appState.presetId;
+      
+      //alert(appState.label)
+      updateMapMarker(lat, lon, appState.label, true); //-
+      updateMapSelection(lat, lon, appState.label);
 
       const meteoUrl = buildOpenMeteoUrl(appState.lat, appState.lon);
       const nomUrl = buildNominatimReverseUrl(appState.lat, appState.lon);
@@ -1590,6 +1599,7 @@
       setStatus(`loading`, `Querying API`, `Fetching live Open-Meteo telemetry and Nominatim reverse geocoding for ${formatCoords(appState.lat, appState.lon)}…`);
       updateMapSelection(appState.lat, appState.lon, appState.label);
       persistAppState();
+      //alert(appState.label)
 
       let meteoData = null;
       let nomData = null;
@@ -1630,7 +1640,8 @@
 
       //syncActiveStationHighlight();
       <!-- updateMapMarker(st.lat, st.lon, st.name, true);-->
-      //updateMapMarker(lat, lon, st.name, true);-->
+      updateMapMarker(lat, lon, st.name, true); //-->
+      //alert(st.name)
   
       persistAppState();
       fetchStationData(); 
@@ -1954,6 +1965,7 @@
               //loadWeatherAndGeocoding(Number(item.lat), Number(item.lon), shortName, `custom`);
                 fetchStationData(); 
                 appState.isNominatim = true;
+                appState.isChips = true;
                 //chip.textContent = appState.shortname;
                 const heroName = document.getElementById(`hero-station-name`);
                 heroName.textContent = appState.shortname;
@@ -2138,6 +2150,26 @@
         _offlinePreview: true
       };
     }
+    
+    function checkCustom() {
+      const select = document.getElementById(`city-select`);
+      if (!select) return;
+      //alert(appState.isNominatim)
+      // alert(appState.isChips)
+      //const input = document.getElementById(`city-search-input`);
+      const val = select.value;
+      //if (val === `custom` && appState.isChips) {
+      if (appState.isNominatim && appState.isChips) {
+        const heroName = document.getElementById(`hero-station-name`);
+        heroName.textContent = appState.shortname;
+        //alert("fetch station data async")
+         appState.isNominatim = false;
+         appState.isChips = false;
+        // alert(appState.shortname)
+      }
+      //selectStationById(val);
+      //alert(appState.isNominatim)
+    }
 
     async function fetchStationData() {
       const latInput = document.getElementById(`input-lat`);
@@ -2183,7 +2215,7 @@
         const heroName = document.getElementById(`hero-station-name`);
         heroName.textContent = appState.shortname;
         //alert("fetch station data async")
-        appState.isNominatim = false;
+        appState.isNominatim = true;
         //alert(appState.shortname)
        }
       //const heroName = document.getElementById(`hero-station-name`);  
@@ -2236,7 +2268,7 @@
       appState.lastNominatimJson = nomData || { error: nomError || `Unavailable` };
 
       renderWeatherTelemetry(meteoData);
-      renderNominatimPanel(nomData, nomError);         //display
+      renderNominatimPanel(nomData, nomError);         //display panel
       buildFormattedLog(meteoData, nomData, meteoError, nomError);
       renderLogContent();
       const elapsedMs = Math.round(performance.now() - t0);
@@ -2257,6 +2289,17 @@
       //myremoveFocus();
       //heroName.textContent = appState.shortname;
       //alert("fetch station date")
+      //alert(appState.shortname)
+      //const select = document.getElementById(`city-select`);
+      //alert(select.value)
+      checkCustom()
+      /*if (appState.isNominatim) {
+        const heroName = document.getElementById(`hero-station-name`);
+        heroName.textContent = appState.shortname;
+        //alert("fetch station data async")
+        appState.isNominatim = false;
+         alert(appState.shortname)
+       }*/
     }
     
     function convertTemp(tempC) {
@@ -2709,7 +2752,7 @@
         heroName.textContent = appState.shortname;
         //alert("fetch station data async")
          //alert(appState.isNominatim)
-         appState.isNominatim = false;
+         appState.isNominatim = true;
         //alert(appState.shortname)
         //alert(appState.isNominatim)
        }
@@ -2919,6 +2962,31 @@
         mapInstance.flyTo([lat, lon], 3, { duration: 0.6 });
       }
     }
+    
+    function applyBasemapTheme(themeKey) {
+      appState.basemap = themeKey;
+      const style = getBasemapStyle(themeKey);
+      const mapEl = document.getElementById(`station-map`);
+      if (mapEl) mapEl.style.backgroundColor = style.ocean;
+
+      // Update toolbar buttons
+      [`dark`, `positron`, `osm`, `imagery`].forEach(k => {
+        const btn = document.getElementById(`layer-btn-${k}`);
+        if (btn) btn.setAttribute(`aria-pressed`, k === themeKey ? `true` : `false`);
+      });
+
+      if (appState.basemapGroup && appState.worldTopoFeatures) {
+        appState.basemapGroup.clearLayers();
+        L.geoJSON(appState.worldTopoFeatures, {
+          style: {
+            fillColor: style.land,
+            fillOpacity: 1,
+            color: style.border,
+            weight: 0.75
+          }
+        }).addTo(appState.basemapGroup);
+      }
+    }
 
     function initVectorMap() {
       const mapEl = document.getElementById(`station-map`);
@@ -2944,6 +3012,7 @@
       //const bgColor = getcssToken(`--background`);
       //const primaryColor = cssToken(`--primary`);
 
+      //alert(appState.shortname)
 
       fetch(`https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-50m.json`)
         .then(r => r.json())
@@ -2988,6 +3057,14 @@
         .catch(() => {
           updateMapMarker(appState.lat, appState.lon, `Bern`, false);
         });
+        
+       /*  if (appState.isNominatim) {
+        const heroName = document.getElementById(`hero-station-name`);
+        heroName.textContent = appState.shortname;
+        //alert("fetch station data async")
+        appState.isNominatim = false;
+        alert(appState.shortname)
+       } */
         
        /* const activeMarker = L.circleMarker([st.lat, st.lon], {
         // appState.activeMarker = L.circleMarker([appState.lat, appState.lon], {
@@ -3064,7 +3141,7 @@
       //btn-fetch.click()
       //myremoveFocus();
       //fetchStationData();
-
+      
       /*map.on(`click`, (e) => {
         const clickedLat = e.latlng.lat;
         const clickedLon = e.latlng.lng;
