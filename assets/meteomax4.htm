@@ -15,6 +15,7 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
+  <!--<script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>-->
 
   <style>
     :root {
@@ -50,6 +51,22 @@
       --positive: #87d69b;
       --warning: #e8b954;
       --focus: #63c7d6;
+      
+      /* Basemap theme tokens (used by JS vector basemap layer switcher) */
+      --map-dark-ocean: #091013;
+      --map-dark-land: #17252b;
+      --map-dark-border: #2c434d;
+      --map-light-ocean: #dce5eb;
+      --map-light-land: #f4f6f7;
+      --map-light-border: #b8c7d1;
+      --map-std-ocean: #b5d6e6;
+      --map-std-land: #e6dfd1;
+      --map-std-border: #a89f8d;
+      --map-relief-ocean: #0d2738;
+      --map-relief-land: #214539;
+      --map-relief-border: #4d7867;
+      --map-graticule: #2f4852;
+
 
       /* Fonts */
       --font-headline: 'Instrument Sans', sans-serif;
@@ -565,7 +582,25 @@
       border: var(--hairline);
       background-color: var(--background);
     }
-
+    
+    .basemap-pill {
+      min-height: 36px;
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded);
+      border: var(--hairline);
+      background-color: var(--background);
+      color: var(--on-surface-variant);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .basemap-pill[aria-pressed="true"] {
+      background-color: var(--primary-container);
+      color: var(--on-primary-container);
+      border-color: var(--primary);
+    }
+    
     /* Leaflet Vector Map Container */
     #station-map {
       height: 380px;
@@ -577,6 +612,16 @@
       overflow: hidden;
       z-index: 1;
     }
+     #station-map2 {
+      height: 450px;
+      min-height: 450px;
+      width: 100%;
+      border-radius: var(--rounded);
+      border: var(--hairline);
+      background-color: var(--map-dark-ocean);
+      overflow: hidden;
+    }
+    
     .leaflet-container {
       background: var(--background);
       font-family: var(--font-body);
@@ -1098,7 +1143,11 @@
             <p class="section-sub">Click any of the 55 station markers or click any landmass/ocean coordinate to query live weather.</p>
           </div>
           <span class="status-chip is-cyan" id="map-coord-chip">46.9480, 7.4500</span>
-          //<span class="cyan-chip" id="map-active-badge">future zone</span>//
+          //<span class="cyan-chip" id="map-active-badge">futurezone4maps</span>
+          <button type="button" class="btn btn-sm btn-ghost" onclick="resetGlobalMapView()">
+            <i data-lucide="globe" aria-hidden="true"></i>
+            <span>Global View</span>
+        </button>
         </div>
         <div id="station-map" role="application" aria-label="Interactive global weather station map"></div>
         <div class="map-footer-bar">
@@ -1183,6 +1232,10 @@
           <button type="button" class="log-tab active" id="tab-report" onclick="switchLogTab('report')">Formatted Report</button>
           <button type="button" class="log-tab" id="tab-meteo" onclick="switchLogTab('meteo')">Open-Meteo JSON</button>
           <button type="button" class="log-tab" id="tab-nominatim" onclick="switchLogTab('nominatim')">Nominatim JSON</button>
+          <button type="button" class="btn btn-sm btn-ghost" onclick="exportStationJson()">
+            <i data-lucide="download" aria-hidden="true"></i>
+            <span>Export JSON</span>
+          </button>
         </div>
       </div>
       <div class="endpoint-bar" id="endpoint-url-display">GET https://api.open-meteo.com/v1/forecast?latitude=46.9480&amp;longitude=7.4500&amp;current=temperature_2m,relative_humidity_2m,surface_pressure,pressure_msl,wind_speed_10m,wind_direction_10m,weather_code&amp;hourly=temperature_2m,relative_humidity_2m,surface_pressure,pressure_msl,wind_speed_10m&amp;daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&amp;timezone=auto</div>
@@ -1233,13 +1286,13 @@
 
     <footer class="page-footer">
       <span>Sources: Open-Meteo Forecast REST API (open-meteo.com), Nominatim OpenStreetMap Reverse Geocoding (nominatim.openstreetmap.org), Natural Earth 50m Vector Boundaries (public domain).</span>
-      <span>maXbox Weather Station Reference Implementation</span>
+      <span>maXbox Weather Station Reference Implementation https://github.com/maxkleiner/meteobox</span>
     </footer>
   </div>
 
   <api-shim></api-shim>
 
-  /*55 Stations V2.7 by maXboxJS*/
+  /*55 Stations V2.7 by maXboxJS */
   <script>
     const PRESETS = 50;
     const STATIONS = [
@@ -1343,6 +1396,7 @@
       presetId: `bern`,
       shortname: `maXland`,
       tempUnit: `C`,
+      basemap: `imagery`,   //dark
       activeLogTab: `report`,
       meteoPayload: null,
       nominatimPayload: null,
@@ -1358,9 +1412,14 @@
       isNominatim: false,
       isChips: false,
       mapInstance: null,
+      basemapGroup: null,
+      //basemapGroup: null,
+      graticuleLayer: null,
+      stationsLayer: null,
       activeMarker: null,
       presetMarkers: [],
-      chartInstance: null
+      chartInstance: null,
+      worldTopoFeatures: null
     };
 
     let mapInstance = null;
@@ -1668,6 +1727,17 @@
       //onCustomCoordInput();
     }
     
+    // =========================================================================
+    // 4. UI Rendering Functions
+    // =========================================================================
+    function setStatus(message, isError) {
+      const banner = document.getElementById(`status-banner`);
+      const text = document.getElementById(`status-text`);
+      if (!banner || !text) return;
+      text.textContent = message;
+      banner.classList.toggle(`status-banner--error`, Boolean(isError));
+    }
+    
     function renderAllTelemetry() {
       const m = appState.meteoPayload;
       const n = appState.nominatimPayload;
@@ -1885,6 +1955,8 @@
       }
         //const lonInput = document.getElementById(`input-lon`);
         //lonInput.value = lonInput.value+1;
+        flyMapTo(lat, lon, 8);
+        //alert("zoom")
     }                                 
     
       function defocus()  {
@@ -2043,6 +2115,52 @@
         renderWeatherTelemetry(appState.lastMeteoJson);
       }
     }
+    
+     function switchBasemap(themeKey) {
+      applyBasemapTheme(themeKey);
+      persistAppState();
+    }
+
+    
+    function resetGlobalMapView() {
+      if (!appState.mapInstance) return;
+      appState.mapInstance.flyTo([24, 12], 2, { duration: 0.8 });
+    }
+    
+    function filterStationsByRegion(region) {
+      appState.regionFilter = region;
+      document.querySelectorAll(`[data-region]`).forEach(btn => {
+        btn.setAttribute(`aria-pressed`, btn.getAttribute(`data-region`) === region ? `true` : `false`);
+      });
+      renderPresetMatrix();
+    }
+
+    function switchLogTab(tab) {
+      appState.logTab = tab;
+      [`report`, `meteo`, `geo`].forEach(t => {
+        const btn = document.getElementById(`log-tab-${t}`);
+        if (btn) btn.setAttribute(`aria-pressed`, t === tab ? `true` : `false`);
+      });
+      if (appState.currentRecord) {
+        renderApiLogs(appState.currentRecord);
+      }
+    }
+    
+    function exportStationJson() {
+      if (!appState.currentRecord) return;
+      const payload = JSON.stringify(appState.currentRecord, null, 2);
+      if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === `function`) {
+        window.notebookAppApi.triggerFileDownload({
+          content: payload,
+          contentType: `text/plain`,
+          encoding: `UTF-8`,
+          filename: `weather-station-${appState.currentRecord.id}.json`
+        });
+        setStatus(`Exported telemetry JSON for ${appState.currentRecord.name}.`, false);
+      } else {
+        setStatus(`JSON export ready in Telemetry Log viewer.`, false);
+      }
+    }
 
     async function persistAppState() {
       if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === `function`) {
@@ -2057,6 +2175,25 @@
         } catch (err) {
           // Non-fatal persistence safeguard  - Ignore persistence errors in standalone preview
         }
+      }
+    }
+    
+    // =========================================================================
+    // 7. State Persistence via notebookAppApi & Initialization
+    // =========================================================================
+    async function persistAppState2() {
+      if (!window.notebookAppApi || typeof window.notebookAppApi.setAppState !== `function`) return;
+      try {
+        await window.notebookAppApi.setAppState({
+          activeStationId: appState.activeStationId,
+          isCustom: appState.isCustom,
+          lat: appState.currentRecord ? appState.currentRecord.lat : appState.lat,
+          lon: appState.currentRecord ? appState.currentRecord.lon : appState.lon,
+          unit: appState.unit,
+          basemap: appState.basemap
+        });
+      } catch (_err) {
+        // Ignore persistence errors when running standalone
       }
     }
 
@@ -2963,6 +3100,63 @@
       }
     }
     
+    function flyMapTo(lat, lon, zoomLevel) {
+      if (!appState.map) return;
+      appState.map.flyTo([lat, lon], zoomLevel, { duration: 0.85 });
+    }
+    
+    // =========================================================================
+    // 5. Interactive Leaflet Vector Map (Natural Earth 50m + 4 Layer Styles)
+    // =========================================================================
+    function getBasemapStyle(themeKey) {
+      if (themeKey === `positron`) {
+        return {
+          ocean: getCssToken(`--map-light-ocean`),
+          land: getCssToken(`--map-light-land`),
+          border: getCssToken(`--map-light-border`),
+          label: `Carto Positron Light Vector`
+        };
+      }
+      if (themeKey === `osm`) {
+        return {
+          ocean: getCssToken(`--map-std-ocean`),
+          land: getCssToken(`--map-std-land`),
+          border: getCssToken(`--map-std-border`),
+          label: `OSM Standard Vector`
+        };
+      }
+      if (themeKey === `imagery`) {
+        return {
+          ocean: getCssToken(`--map-relief-ocean`),
+          land: getCssToken(`--map-relief-land`),
+          border: getCssToken(`--map-relief-border`),
+          label: `World Relief Vector`
+        };
+      }
+      return {
+        ocean: getCssToken(`--map-dark-ocean`),
+        land: getCssToken(`--map-dark-land`),
+        border: getCssToken(`--map-dark-border`),
+        label: `Carto Dark Matter Vector`
+      };
+    }
+
+    function buildGraticuleGeoJson() {
+      const features = [];
+      for (let lon = -180; lon <= 180; lon += 30) {
+        const coords = [];
+        for (let lat = -85; lat <= 85; lat += 5) coords.push([lon, lat]);
+        features.push({ type: `Feature`, geometry: { type: `LineString`, coordinates: coords } });
+      }
+      for (let lat = -60; lat <= 60; lat += 30) {
+        const coords = [];
+        for (let lon = -180; lon <= 180; lon += 10) coords.push([lon, lat]);
+        features.push({ type: `Feature`, geometry: { type: `LineString`, coordinates: coords } });
+      }
+      return { type: `FeatureCollection`, features };
+    }
+
+    
     function applyBasemapTheme(themeKey) {
       appState.basemap = themeKey;
       const style = getBasemapStyle(themeKey);
@@ -2970,10 +3164,10 @@
       if (mapEl) mapEl.style.backgroundColor = style.ocean;
 
       // Update toolbar buttons
-      [`dark`, `positron`, `osm`, `imagery`].forEach(k => {
+     /* [`dark`, `positron`, `osm`, `imagery`].forEach(k => {
         const btn = document.getElementById(`layer-btn-${k}`);
         if (btn) btn.setAttribute(`aria-pressed`, k === themeKey ? `true` : `false`);
-      });
+      }); */
 
       if (appState.basemapGroup && appState.worldTopoFeatures) {
         appState.basemapGroup.clearLayers();
@@ -3003,6 +3197,34 @@
       mapInstance.attributionControl.setPrefix(false);
       mapInstance.attributionControl.addAttribution(`Boundaries: Natural Earth (public domain)`);
       appState.mapInstance = mapInstance;
+      
+      // Build 4 selectable basemap layer proxies for Leaflet's L.control.layers
+      const darkProxy = L.layerGroup();
+      const positronProxy = L.layerGroup();
+      const osmProxy = L.layerGroup();
+      const imageryProxy = L.layerGroup();
+      
+      appState.basemapGroup = L.layerGroup().addTo(mapInstance);
+      imageryProxy.addTo(mapInstance);
+      
+      appState.graticuleLayer = L.geoJSON(buildGraticuleGeoJson(), {
+        style: {
+          color: getCssToken(`--map-graticule`),
+          weight: 0.6,
+          opacity: 0.6,
+          dashArray: `3 4`,
+          fill: false
+        },
+        interactive: false
+      }).addTo(mapInstance);
+      
+      //imageryProxy.addTo(mapInstance);
+      const baseLayers = {
+        "Carto Dark Matter": darkProxy,
+        "Carto Positron": positronProxy,
+        "OSM Vector Standard": osmProxy,
+        "World Relief": imageryProxy
+      };
 
       const landFill = getCssToken(`--surface-container-high`);
       const borderStroke = getCssToken(`--outline`);
@@ -3013,12 +3235,21 @@
       //const primaryColor = cssToken(`--primary`);
 
       //alert(appState.shortname)
+      mapInstance.on(`baselayerchange`, function(e) {
+        if (e.name === `Carto Dark Matter`) applyBasemapTheme(`dark`);
+        else if (e.name === `Carto Positron`) applyBasemapTheme(`positron`);
+        else if (e.name === `OSM Vector Standard`) applyBasemapTheme(`osm`);
+        else if (e.name === `World Relief`) applyBasemapTheme(`imagery`);
+        persistAppState();
+      });
 
       fetch(`https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-50m.json`)
         .then(r => r.json())
         .then(topo => {
           if (typeof topojson !== `undefined` && topo && topo.objects && topo.objects.countries) {
             const geo = topojson.feature(topo, topo.objects.countries);
+            //applyBasemapTheme(appState.basemap);
+            applyBasemapTheme("dark");   //osm-imagery
             L.geoJSON(geo, {
               style: {
                 //radius: 5,
@@ -3126,7 +3357,9 @@
         if (lonInput) lonInput.value = lon.toFixed(4);
         syncActiveStationHighlight();
         updateMapMarker(lat, lon, `Map Click Point`, false);
+        appState.isNominatim = false;        // to prevent overriden nominatim display
         fetchStationData();
+        //alert("click on map")
         //btn-fetch.click()
       });    //*/
       //btn-fetch.click()
@@ -3257,6 +3490,7 @@
         return;
       }
       loadWeatherAndGeocoding(lat, lon, `Custom Coordinate`, `custom`);
+      //flyMapTo(lat, lon, 5);
     }
     
     function applyApiKeyConfig() {
@@ -3291,6 +3525,10 @@
         } catch (err) {
           // Proceed with defaults
         }
+      }
+      
+      if (typeof lucide !== `undefined`) {
+        lucide.createIcons();
       }
 
       const latInput = document.getElementById(`input-lat`);
